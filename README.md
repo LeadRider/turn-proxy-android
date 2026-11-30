@@ -48,3 +48,4 @@
 * **[hackdiaz-dev](https://github.com/hackdiaz-dev/turn-proxy-android)** - оригинальный проект `turn-proxy-android`
 * **[amurcanov](https://github.com/amurcanov/csqtt)** - проект `csqtt`
 * **[SpaceNeuroX](https://github.com/SpaceNeuroX/proxy-turn-vk-android)** - проект `proxy-turn-vk-android`
+* **[cacggghp](https://github.com/cacggghp/vk-turn-proxy)** - проект `vk-turn-proxy`
