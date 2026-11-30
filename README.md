@@ -30,3 +30,7 @@
 - **Архитектура процессора:** `arm64-v8a` или `armeabi-v7a`
 - **VPS**
 - **Ссылка на звонок** для режима Relay; для Direct не требуется
+
+## Блогодарность
+**hackdiaz-dev: https://github.com/hackdiaz-dev/turn-proxy-android**
+**amurcanov: https://github.com/amurcanov/csqtt**
