@@ -26,6 +26,9 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
 
       - uses: android-actions/setup-android@v3
+        with:
+          # Пакет "tools" удалён из SDK-репозитория; без этого action падает.
+          packages: platform-tools
 
       - name: Install Android SDK 37
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
