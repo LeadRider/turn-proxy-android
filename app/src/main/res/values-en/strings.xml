@@ -530,7 +530,7 @@
     <string name="mode_proxy">Proxy</string>
     <string name="mode_vpn">VPN</string>
     <string name="mode_proxy_desc">Traffic goes through a local proxy, without a tunnel.</string>
-    <string name="mode_vpn_desc">All device traffic is tunneled through WireGuard.</string>
+    <string name="mode_vpn_desc">All device traffic is tunneled through WireGuard or Hysteria2.</string>
     <string name="forward_section">Forwarding</string>
     <string name="bond_title">Combine channels (bond)</string>
     <string name="bond_desc">Use several channels for one TCP connection. Requires a server with bond support. If a channel fails, Xray will need to reconnect.</string>
@@ -564,6 +564,14 @@
     <string name="kcp_mtu_invalid">Must be between 300 and 1350</string>
     <string name="load_wg_conf">Load from file</string>
     <string name="connection_config_section">Tunnel configuration</string>
+    <string name="vpn_protocol_section">Tunnel protocol</string>
+    <string name="vpn_protocol_wireguard">WireGuard / AWG</string>
+    <string name="vpn_protocol_hysteria">Hysteria2</string>
+    <string name="hysteria_server_label">Server address host:port</string>
+    <string name="hysteria_password_label">Password</string>
+    <string name="hysteria_server_name_label">SNI (optional)</string>
+    <string name="hysteria_insecure_title">Skip certificate check</string>
+    <string name="hysteria_insecure_desc">Needed for a self-signed server certificate. Protection against server spoofing is weakened.</string>
     <string name="change_server">Change server</string>
 
     <!-- Приложение -->

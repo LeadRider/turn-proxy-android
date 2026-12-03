@@ -104,7 +104,7 @@ fun HomeScreen(
     }
 
     fun startProxyWithTunnel() {
-        if (clientConfig.wireGuardActive) {
+        if (clientConfig.tunnelActive) {
             val vpnIntent: Intent? = VpnService.prepare(context)
             if (vpnIntent != null) {
                 wireGuardPermissionLauncher.launch(vpnIntent)
@@ -243,7 +243,7 @@ fun HomeScreen(
                                 .padding(top = Spacing.lg)
                                 .heightIn(min = StatsCardMinHeight)
                         )
-                        if (clientConfig.wireGuardActive) {
+                        if (clientConfig.tunnelActive) {
                             SplitTunnelChip(
                                 splitActive = clientConfig.splitTunnelMode !=
                                     SplitTunnelMode.ALL,

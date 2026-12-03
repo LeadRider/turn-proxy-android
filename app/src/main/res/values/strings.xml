@@ -562,7 +562,7 @@
     <string name="mode_proxy">Прокси</string>
     <string name="mode_vpn">VPN</string>
     <string name="mode_proxy_desc">Трафик идёт через локальный прокси, без туннеля.</string>
-    <string name="mode_vpn_desc">Весь трафик устройства туннелируется через WireGuard.</string>
+    <string name="mode_vpn_desc">Весь трафик устройства туннелируется через WireGuard или Hysteria2.</string>
     <string name="forward_section">Проброс</string>
     <string name="bond_title">Объединять каналы (bond)</string>
     <string name="bond_desc">Одно TCP-соединение использует несколько каналов. Нужен сервер с поддержкой bond. При обрыве канала Xray потребуется переподключиться.</string>
@@ -596,6 +596,14 @@
     <string name="kcp_mtu_invalid">Нужно значение от 300 до 1350</string>
     <string name="load_wg_conf">Загрузить из файла</string>
     <string name="connection_config_section">Конфигурация туннеля</string>
+    <string name="vpn_protocol_section">Протокол туннеля</string>
+    <string name="vpn_protocol_wireguard">WireGuard / AWG</string>
+    <string name="vpn_protocol_hysteria">Hysteria2</string>
+    <string name="hysteria_server_label">Адрес сервера host:port</string>
+    <string name="hysteria_password_label">Пароль</string>
+    <string name="hysteria_server_name_label">SNI (необязательно)</string>
+    <string name="hysteria_insecure_title">Не проверять сертификат</string>
+    <string name="hysteria_insecure_desc">Нужно для самоподписанного сертификата сервера. Защита от подмены сервера при этом ослабляется.</string>
     <string name="change_server">Сменить сервер</string>
 
     <!-- Приложение -->

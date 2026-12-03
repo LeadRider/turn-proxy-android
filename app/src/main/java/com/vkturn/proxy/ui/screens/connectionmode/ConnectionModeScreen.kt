@@ -101,11 +101,17 @@ fun ConnectionModeScreen(
 
     // userPickedVpn сохраняет выбор на время сессии (чтобы выбор не мигал).
     var userPickedVpn by remember(serverId, saved.tunnelTransport) { mutableStateOf<Boolean?>(null) }
-    val isVpn = userPickedVpn ?: (saved.tunnelTransport == TunnelTransport.WIREGUARD)
+    val isVpn = userPickedVpn ?: (saved.tunnelTransport != TunnelTransport.NONE)
+    var userPickedHysteria by remember(serverId, saved.tunnelTransport) { mutableStateOf<Boolean?>(null) }
+    val isHysteria = userPickedHysteria ?: (saved.tunnelTransport == TunnelTransport.HYSTERIA)
 
     val fieldsKey = serverId ?: snapshot.activeId
     var wgConfig by remember(fieldsKey) { mutableStateOf(saved.wireGuardConfig) }
     var wgName by remember(fieldsKey) { mutableStateOf(saved.wireGuardTunnelName) }
+    var hyServer by remember(fieldsKey) { mutableStateOf(saved.hysteriaServer) }
+    var hyPassword by remember(fieldsKey) { mutableStateOf(saved.hysteriaPassword) }
+    var hyServerName by remember(fieldsKey) { mutableStateOf(saved.hysteriaServerName) }
+    var hyInsecure by remember(fieldsKey) { mutableStateOf(saved.hysteriaInsecure) }
 
     // Проброс и ARQ - черновики: рестарт пары клиент+сервер идёт по "Применить".
     var isTcp by remember(fieldsKey, savedOpts.proxyMode) { mutableStateOf(savedOpts.tcpMode) }
@@ -126,12 +132,20 @@ fun ConnectionModeScreen(
         onBack?.invoke()
     }
 
-    fun persistWg(vpn: Boolean = isVpn) {
+    fun persistVpn(vpn: Boolean = isVpn, hysteria: Boolean = isHysteria) {
         clientEdit {
             it.copy(
-                tunnelTransport = if (vpn) TunnelTransport.WIREGUARD else TunnelTransport.NONE,
+                tunnelTransport = when {
+                    !vpn -> TunnelTransport.NONE
+                    hysteria -> TunnelTransport.HYSTERIA
+                    else -> TunnelTransport.WIREGUARD
+                },
                 wireGuardConfig = wgConfig.trim(),
-                wireGuardTunnelName = wgName.trim().ifBlank { TunnelTransport.DEFAULT_TUNNEL_NAME }
+                wireGuardTunnelName = wgName.trim().ifBlank { TunnelTransport.DEFAULT_TUNNEL_NAME },
+                hysteriaServer = hyServer.trim(),
+                hysteriaPassword = hyPassword,
+                hysteriaServerName = hyServerName.trim(),
+                hysteriaInsecure = hyInsecure
             )
         }
     }
@@ -139,23 +153,27 @@ fun ConnectionModeScreen(
     var showSplitSheet by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(isActive) { if (!isActive) showSplitSheet = false }
 
-    var wgDirty by remember(fieldsKey) { mutableStateOf(false) }
+    var vpnDirty by remember(fieldsKey) { mutableStateOf(false) }
     var pendingSave by remember(fieldsKey) { mutableStateOf(false) }
 
     LaunchedEffect(fieldsKey, saved) {
-        if (wgDirty) return@LaunchedEffect
+        if (vpnDirty) return@LaunchedEffect
         wgConfig = saved.wireGuardConfig
         wgName = saved.wireGuardTunnelName
+        hyServer = saved.hysteriaServer
+        hyPassword = saved.hysteriaPassword
+        hyServerName = saved.hysteriaServerName
+        hyInsecure = saved.hysteriaInsecure
     }
 
-    LaunchedEffect(fieldsKey, wgConfig, wgName) {
-        if (!wgDirty) return@LaunchedEffect
+    LaunchedEffect(fieldsKey, wgConfig, wgName, hyServer, hyPassword, hyServerName, hyInsecure) {
+        if (!vpnDirty) return@LaunchedEffect
         pendingSave = true
         delay(600)
-        persistWg()
+        persistVpn()
         pendingSave = false
     }
-    val flush by rememberUpdatedState { persistWg() }
+    val flush by rememberUpdatedState { persistVpn() }
     DisposableEffect(Unit) {
         onDispose { if (pendingSave) flush() }
     }
@@ -170,7 +188,7 @@ fun ConnectionModeScreen(
                 }
                 if (!text.isNullOrBlank()) {
                     wgConfig = text
-                    wgDirty = true
+                    vpnDirty = true
                     HapticUtil.perform(context, HapticUtil.Pattern.CLICK)
                 }
             }
@@ -224,7 +242,7 @@ fun ConnectionModeScreen(
                     selected = isVpn,
                     onSelect = { vpn ->
                         userPickedVpn = vpn
-                        persistWg(vpn = vpn)
+                        persistVpn(vpn = vpn)
                         if (vpn) {
                             // Встроенный туннель живёт только поверх udp: иначе сервер
                             // остался бы поднят в tcp и отклонял бы наши сессии.
@@ -277,14 +295,41 @@ fun ConnectionModeScreen(
                         KcpCard(profile = kcpDraft, onProfile = { kcpDraft = it })
                     }
                 } else {
-                    WireGuardConfigCard(
-                        wgConfig = wgConfig,
-                        onWgConfig = { wgConfig = it; wgDirty = true },
-                        wgName = wgName,
-                        onWgName = { wgName = it; wgDirty = true },
-                        privacyMode = privacyMode,
-                        onLoadFile = { filePicker.launch("*/*") }
+                    SectionLabel(stringResource(R.string.vpn_protocol_section))
+                    ConnectedChoiceRow(
+                        options = listOf(
+                            ChoiceOption(false, stringResource(R.string.vpn_protocol_wireguard)),
+                            ChoiceOption(true, stringResource(R.string.vpn_protocol_hysteria))
+                        ),
+                        selected = isHysteria,
+                        onSelect = { hy ->
+                            userPickedHysteria = hy
+                            persistVpn(hysteria = hy)
+                        }
                     )
+
+                    if (isHysteria) {
+                        HysteriaConfigCard(
+                            server = hyServer,
+                            onServer = { hyServer = it; vpnDirty = true },
+                            password = hyPassword,
+                            onPassword = { hyPassword = it; vpnDirty = true },
+                            serverName = hyServerName,
+                            onServerName = { hyServerName = it; vpnDirty = true },
+                            insecure = hyInsecure,
+                            onInsecure = { hyInsecure = it; vpnDirty = true },
+                            privacyMode = privacyMode
+                        )
+                    } else {
+                        WireGuardConfigCard(
+                            wgConfig = wgConfig,
+                            onWgConfig = { wgConfig = it; vpnDirty = true },
+                            wgName = wgName,
+                            onWgName = { wgName = it; vpnDirty = true },
+                            privacyMode = privacyMode,
+                            onLoadFile = { filePicker.launch("*/*") }
+                        )
+                    }
 
                     SectionLabel(stringResource(R.string.split_tunnel_title))
                     SettingsCard {

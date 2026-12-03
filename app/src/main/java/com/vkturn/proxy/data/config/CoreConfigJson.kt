@@ -65,6 +65,15 @@ data class CoreConfigJson(
     @Serializable
     data class Tunnel(val mode: String, val config: String, val mtu: Int)
 
+    /** Конфиг туннеля Hysteria2: ядро разбирает его из tunnel.config (см. mobile/tunnel.go). */
+    @Serializable
+    data class Hysteria(
+        val server: String,
+        val password: String,
+        val serverName: String,
+        val insecure: Boolean,
+    )
+
     companion object {
         // null в kcp/bond опускается ради дефолтов ядра и совместимости со старыми AAR.
         private val json = Json { encodeDefaults = true; explicitNulls = false }
@@ -75,6 +84,7 @@ data class CoreConfigJson(
         const val PROXY_MODE_UDP = "udp"
         const val TUNNEL_MODE_NONE = "none"
         const val TUNNEL_MODE_AWG = "awg"
+        const val TUNNEL_MODE_HYSTERIA = "hysteria"
         const val PLATFORM_MOBILE = "mobile"
 
         // Зеркало amnezia-ключей парсера ядра (internal/tunnel/wgconf). Только для
@@ -96,6 +106,8 @@ data class CoreConfigJson(
             }
 
         fun encode(cfg: CoreConfigJson): String = json.encodeToString(cfg)
+
+        fun encodeHysteria(cfg: Hysteria): String = json.encodeToString(cfg)
     }
 }
 
@@ -114,7 +126,7 @@ fun ClientConfig.toCoreJson(
 
     val obfOn = srv.obfEnabled
     // Ядро поднимает встроенный туннель только поверх udp; UI тоже гасит выбор tcp.
-    val tcpMode = srv.tcpMode && !wireGuardActive
+    val tcpMode = srv.tcpMode && !tunnelActive
 
     return CoreConfigJson.encode(
         CoreConfigJson(
@@ -156,15 +168,35 @@ fun ClientConfig.toCoreJson(
             dns = CoreConfigJson.Dns(mode = dnsMode, servers = dnsServers),
             log = CoreConfigJson.Log(debug = debugMode),
             kcp = if (tcpMode) srv.kcp.toCoreJson() else null,
-            tunnel = CoreConfigJson.Tunnel(
-                // Бэкенд туннеля один: awg лишь не глушит маскировку, на чистом
-                // WG-конфиге равен wg - а wg молча срезал бы amnezia-параметры.
-                mode = if (wireGuardActive) CoreConfigJson.TUNNEL_MODE_AWG
-                else CoreConfigJson.TUNNEL_MODE_NONE,
-                config = if (wireGuardActive) wireGuardConfig else "",
-                mtu = ClientConfig.WG_MTU,
-            ),
+            tunnel = tunnelJson(),
         )
+    )
+}
+
+private fun ClientConfig.tunnelJson() = when {
+    // Бэкенд WG один: awg лишь не глушит маскировку, на чистом WG-конфиге равен wg -
+    // а wg молча срезал бы amnezia-параметры.
+    wireGuardActive -> CoreConfigJson.Tunnel(
+        mode = CoreConfigJson.TUNNEL_MODE_AWG,
+        config = wireGuardConfig,
+        mtu = ClientConfig.WG_MTU,
+    )
+    hysteriaActive -> CoreConfigJson.Tunnel(
+        mode = CoreConfigJson.TUNNEL_MODE_HYSTERIA,
+        config = CoreConfigJson.encodeHysteria(
+            CoreConfigJson.Hysteria(
+                server = hysteriaServer.trim(),
+                password = hysteriaPassword,
+                serverName = hysteriaServerName.trim(),
+                insecure = hysteriaInsecure,
+            )
+        ),
+        mtu = ClientConfig.WG_MTU,
+    )
+    else -> CoreConfigJson.Tunnel(
+        mode = CoreConfigJson.TUNNEL_MODE_NONE,
+        config = "",
+        mtu = ClientConfig.WG_MTU,
     )
 }
 

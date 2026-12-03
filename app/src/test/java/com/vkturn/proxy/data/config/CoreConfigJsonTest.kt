@@ -133,6 +133,47 @@ class CoreConfigJsonTest {
         assertEquals(KcpProfile.MOBILE.ackNoDelay, kcp["ackNoDelay"]!!.jsonPrimitive.content.toBoolean())
     }
 
+    @Test
+    fun hysteriaTunnelCarriesServerSettings() {
+        val hy = base.copy(
+            tunnelTransport = TunnelTransport.HYSTERIA,
+            hysteriaServer = " vpn.example:4443 ",
+            hysteriaPassword = "secret",
+            hysteriaServerName = "vpn.example",
+            hysteriaInsecure = true,
+        )
+        val tunnel = parse(hy)["tunnel"]!!.jsonObject
+        assertEquals("hysteria", tunnel["mode"]!!.jsonPrimitive.content)
+        assertEquals(ClientConfig.WG_MTU, tunnel["mtu"]!!.jsonPrimitive.content.toInt())
+        val settings = Json.parseToJsonElement(tunnel["config"]!!.jsonPrimitive.content).jsonObject
+        assertEquals("vpn.example:4443", settings["server"]!!.jsonPrimitive.content)
+        assertEquals("secret", settings["password"]!!.jsonPrimitive.content)
+        assertEquals("vpn.example", settings["serverName"]!!.jsonPrimitive.content)
+        assertTrue(settings["insecure"]!!.jsonPrimitive.content.toBoolean())
+    }
+
+    @Test
+    fun hysteriaWithoutPasswordStaysOff() {
+        val incomplete = base.copy(
+            tunnelTransport = TunnelTransport.HYSTERIA,
+            hysteriaServer = "vpn.example:4443",
+        )
+        assertFalse(incomplete.tunnelActive)
+        assertEquals("none", parse(incomplete)["tunnel"]!!.jsonObject["mode"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun hysteriaTunnelForcesUdpMode() {
+        val hy = base.copy(
+            tunnelTransport = TunnelTransport.HYSTERIA,
+            hysteriaServer = "vpn.example:4443",
+            hysteriaPassword = "secret",
+        )
+        val o = parse(hy, ServerOpts(proxyMode = ProxyMode.TCP))
+        assertEquals(ProxyMode.UDP, o["proxy"]!!.jsonObject["mode"]!!.jsonPrimitive.content)
+        assertTrue(o["kcp"] == null)
+    }
+
     // Встроенный туннель гонит датаграммы: tcp-режим при нём ядро бы отвергло.
     @Test
     fun tunnelForcesUdpMode() {

@@ -19,6 +19,12 @@ data class ClientConfig(
     val tunnelTransport: String = TunnelTransport.NONE,
     val wireGuardConfig: String = "",
     val wireGuardTunnelName: String = TunnelTransport.DEFAULT_TUNNEL_NAME,
+    /** Hysteria2: адрес host:port сервера, пароль и необязательный SNI. */
+    val hysteriaServer: String = "",
+    val hysteriaPassword: String = "",
+    val hysteriaServerName: String = "",
+    /** Принимать сертификат сервера без проверки (самоподписанный). */
+    val hysteriaInsecure: Boolean = false,
     val splitTunnelMode: String = SplitTunnelMode.EXCLUDE,
     /**
      * Package-имена для include/exclude (разделители: запятая/пробел/перенос строки).
@@ -32,6 +38,14 @@ data class ClientConfig(
 ) {
     val wireGuardActive: Boolean
         get() = tunnelTransport == TunnelTransport.WIREGUARD && wireGuardConfig.isNotBlank()
+
+    val hysteriaActive: Boolean
+        get() = tunnelTransport == TunnelTransport.HYSTERIA && hysteriaServer.isNotBlank() &&
+            hysteriaPassword.isNotBlank()
+
+    /** Любой встроенный туннель: поднимает VpnService и ядро в tunnel-режиме. */
+    val tunnelActive: Boolean
+        get() = wireGuardActive || hysteriaActive
 
     companion object {
         const val DEFAULT_LOCAL_PORT = "127.0.0.1:9000"

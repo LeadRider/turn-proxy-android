@@ -23,6 +23,7 @@ import com.vkturn.proxy.AppLocale
 import com.vkturn.proxy.R
 import com.vkturn.proxy.data.AppPreferences
 import com.vkturn.proxy.data.CoreCommand
+import com.vkturn.proxy.data.DnsList
 import com.vkturn.proxy.data.config.ClientConfig
 import com.vkturn.proxy.data.config.Provider
 import com.vkturn.proxy.data.config.coreDnsServers
@@ -35,6 +36,7 @@ import com.vkturn.proxy.domain.proxy.ProxyStore
 import com.vkturn.proxy.domain.proxy.SocketProtector
 import com.vkturn.proxy.domain.proxy.Socks5Server
 import com.vkturn.proxy.domain.proxy.TunHandle
+import com.vkturn.proxy.domain.proxy.TunnelSetup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -234,7 +236,7 @@ class ProxyService : VpnService() {
         scope.launch { heartbeat(session) }
         network.register()
 
-        tunnelMode = cfg.wireGuardActive
+        tunnelMode = cfg.tunnelActive
         provider = cfg.provider
         // Раздача только поверх туннеля: без tun сокеты сервера ушли бы напрямую.
         val hotspot = tunnelMode && prefs.hotspotProxyEnabledFlow.first()
@@ -295,7 +297,8 @@ class ProxyService : VpnService() {
 
     private fun openTun(cfg: ClientConfig, session: Long, hotspot: Boolean): TunResult {
         val setup = try {
-            engine.parseTunnel(cfg.wireGuardConfig, ClientConfig.WG_MTU)
+            if (cfg.hysteriaActive) hysteriaTunnelSetup(cfg)
+            else engine.parseTunnel(cfg.wireGuardConfig, ClientConfig.WG_MTU)
         } catch (e: Exception) {
             return TunResult.Failed(getString(R.string.proxy_error_tunnel_config, e.detail()))
         }
@@ -557,3 +560,21 @@ class ProxyService : VpnService() {
 
 /** Без message - хотя бы тип исключения. */
 internal fun Throwable.detail(): String = message?.takeIf { it.isNotBlank() } ?: javaClass.simpleName
+
+/**
+ * Интерфейс для Hysteria2: ядро не назначает адреса, а весь трафик устройства
+ * уходит в туннель. Адрес из бенчмарк-диапазона 198.18.0.0/15, чтобы не
+ * пересечься с локальными сетями.
+ */
+private fun hysteriaTunnelSetup(cfg: ClientConfig): TunnelSetup {
+    val dns = DnsList.normalize(cfg.customDns).split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    return TunnelSetup(
+        addresses = listOf(HYSTERIA_TUN_ADDRESS),
+        dns = dns.ifEmpty { listOf("1.1.1.1") },
+        allowedIPs = listOf("0.0.0.0/0", "::/0"),
+        mtu = ClientConfig.WG_MTU,
+    )
+}
+
+private const val HYSTERIA_TUN_ADDRESS = "198.18.0.1/30"
+

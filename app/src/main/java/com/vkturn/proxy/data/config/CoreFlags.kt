@@ -77,8 +77,9 @@ object ProxyMode {
 object TunnelTransport {
     const val NONE = "none"
     const val WIREGUARD = "wireguard"
+    const val HYSTERIA = "hysteria"
     const val DEFAULT_TUNNEL_NAME = "freeturn-wg"
-    val VALUES = listOf(NONE, WIREGUARD)
+    val VALUES = listOf(NONE, WIREGUARD, HYSTERIA)
 }
 
 object SplitTunnelMode {

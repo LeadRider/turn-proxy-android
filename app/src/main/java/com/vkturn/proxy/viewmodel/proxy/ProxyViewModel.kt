@@ -149,7 +149,7 @@ class ProxyViewModel(
         viewModelScope.launch {
             if (!prefs.autoConnectFlow.first()) return@launch
             if (!prefs.proxyDesiredFlow.first()) return@launch
-            val tunnel = prefs.clientConfigFlow.first().wireGuardActive
+            val tunnel = prefs.clientConfigFlow.first().tunnelActive
             // Sticky-старт мог занять сессию, пока читали DataStore.
             if (engine.isRunning || store.status.value.phase != ProxyPhase.Idle) return@launch
             if (tunnel && !vpnConsent()) return@launch

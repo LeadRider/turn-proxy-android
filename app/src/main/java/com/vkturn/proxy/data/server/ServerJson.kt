@@ -73,6 +73,10 @@ internal object ServerJson {
             put("tunnelTransport", p.client.tunnelTransport)
             put("wireGuardConfig", p.client.wireGuardConfig)
             put("wireGuardTunnelName", p.client.wireGuardTunnelName)
+            put("hysteriaServer", p.client.hysteriaServer)
+            put("hysteriaPassword", p.client.hysteriaPassword)
+            put("hysteriaServerName", p.client.hysteriaServerName)
+            put("hysteriaInsecure", p.client.hysteriaInsecure)
             put("splitTunnelMode", p.client.splitTunnelMode)
             put("splitTunnelApps", p.client.splitTunnelApps)
             put("splitTunnelShared", p.client.splitTunnelShared)
@@ -137,6 +141,10 @@ internal object ServerJson {
                 },
                 wireGuardConfig = cliO.optString("wireGuardConfig"),
                 wireGuardTunnelName = cliO.optString("wireGuardTunnelName").ifBlank { TunnelTransport.DEFAULT_TUNNEL_NAME },
+                hysteriaServer = cliO.optString("hysteriaServer"),
+                hysteriaPassword = cliO.optString("hysteriaPassword"),
+                hysteriaServerName = cliO.optString("hysteriaServerName"),
+                hysteriaInsecure = cliO.optBoolean("hysteriaInsecure", false),
                 splitTunnelMode = cliO.optString("splitTunnelMode", SplitTunnelMode.EXCLUDE).let {
                     if (it in SplitTunnelMode.VALUES) it else SplitTunnelMode.EXCLUDE
                 },

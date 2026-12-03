@@ -286,7 +286,7 @@ fun ServerManagementScreen(
                         tcp = tcpDraft,
                         onTcp = { tcpDraft = it },
                         // Свой WG на сервере живёт только в udp (install.sh отвергнет tcp).
-                        tcpBlocked = effClient.wireGuardActive || effServer.ownWg,
+                        tcpBlocked = effClient.tunnelActive || effServer.ownWg,
                         obfProfile = obfDraft,
                         onObfProfile = { obfDraft = it },
                         keyDraft = keyDraft,

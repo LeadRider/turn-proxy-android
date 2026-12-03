@@ -49,7 +49,7 @@ class ProxyTrampolineActivity : ComponentActivity() {
     }
 
     private suspend fun startWithConsent() {
-        val vpnIntent = if (prefs.clientConfigFlow.first().wireGuardActive) {
+        val vpnIntent = if (prefs.clientConfigFlow.first().tunnelActive) {
             VpnService.prepare(this)
         } else null
 
