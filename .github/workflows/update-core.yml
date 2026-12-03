@@ -1,7 +1,7 @@
 name: Update core submodule
 
 # Тянет последний коммит ядра (ветка из .gitmodules) и коммитит новый указатель в main.
-# Срабатывает по расписанию, вручную и по repository_dispatch из free-turn-proxy.
+# Срабатывает по расписанию, вручную и по repository_dispatch из freighturn-sync.
 
 on:
   schedule:

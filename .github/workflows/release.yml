@@ -12,7 +12,7 @@ env:
   # core/ собирается из submodule; Go подтянет toolchain из core/go.mod
   GOTOOLCHAIN: auto
   JAVA_VERSION: "17"
-  # Ядро качается из релизов free-turn-proxy; токен - против anonymous rate limit API
+  # Ядро собирается из submodule core/ (см. .gitmodules)
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:

@@ -95,10 +95,10 @@ fun AboutScreen(onBack: () -> Unit) {
                         SettingsEntryRow(
                             iconRes = R.drawable.code_24px,
                             title = stringResource(R.string.android_client),
-                            subtitle = "LeadRider/vk-turn-proxy",
+                            subtitle = "LeadRider/turn-proxy-android",
                             trailingRes = R.drawable.open_in_new_24px,
                             trailingTint = MaterialTheme.colorScheme.primary,
-                            onClick = { open("https://github.com/LeadRider/vk-turn-proxy") }
+                            onClick = { open("https://github.com/LeadRider/turn-proxy-android") }
                         )
                     }
                     SettingsGroupItem(1, 3) {

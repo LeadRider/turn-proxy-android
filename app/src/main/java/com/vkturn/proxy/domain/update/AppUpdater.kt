@@ -218,7 +218,7 @@ class AppUpdater(private val context: Context) {
 
     companion object {
         private const val RELEASES_URL =
-            "https://api.github.com/repos/LeadRider/vk-turn-proxy/releases/latest"
+            "https://api.github.com/repos/LeadRider/turn-proxy-android/releases/latest"
 
         fun isNewer(remote: String, current: String): Boolean {
             val r = remote.split(".").map { it.toIntOrNull() ?: 0 }
