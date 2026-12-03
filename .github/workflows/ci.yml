@@ -14,6 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # core/ собирается из submodule; Go подтянет toolchain из core/go.mod
+  GOTOOLCHAIN: auto
   JAVA_VERSION: "17"
   # Ядро качается из релизов free-turn-proxy; токен - против anonymous rate limit API
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -24,6 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          # core/ - git submodule с исходниками ядра (см. .gitmodules)
+          submodules: recursive
 
       - uses: actions/setup-java@v5
         with:
@@ -37,6 +42,22 @@ jobs:
 
       - name: Install Android SDK 37
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Install NDK, Go and gomobile (core build)
+        run: |
+          sdkmanager "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Build gomobile
+        run: |
+          GOTOOLCHAIN=auto go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20260821190718-4776eadac327
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          GOTOOLCHAIN=auto "$(go env GOPATH)/bin/gomobile" init
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -60,6 +81,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          # core/ - git submodule с исходниками ядра (см. .gitmodules)
+          submodules: recursive
 
       - uses: actions/setup-java@v5
         with:
@@ -73,6 +97,22 @@ jobs:
 
       - name: Install Android SDK 37
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Install NDK, Go and gomobile (core build)
+        run: |
+          sdkmanager "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Build gomobile
+        run: |
+          GOTOOLCHAIN=auto go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20260821190718-4776eadac327
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          GOTOOLCHAIN=auto "$(go env GOPATH)/bin/gomobile" init
 
       - uses: gradle/actions/setup-gradle@v4
 

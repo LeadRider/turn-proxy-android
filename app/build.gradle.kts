@@ -169,6 +169,10 @@ abstract class FetchFreeturnAar : DefaultTask() {
     @get:OutputFile
     abstract val scriptFile: RegularFileProperty
 
+    /** Git submodule с исходниками ядра (режим `source`). */
+    @get:Internal
+    abstract val coreDir: DirectoryProperty
+
     /** Generated assets варианта; путь задаёт AGP. */
     @get:OutputDirectory
     abstract val assetsDir: DirectoryProperty
@@ -179,6 +183,11 @@ abstract class FetchFreeturnAar : DefaultTask() {
         val script = scriptFile.get().asFile
         val stamp = File(aar.parentFile, ".aar-version")
         val installed = if (stamp.isFile) stamp.readText().trim() else null
+
+        if (version.get().trim().equals("source", ignoreCase = true)) {
+            buildFromSource(aar, script, stamp, installed)
+            return
+        }
 
         if (version.get().trim().equals("local", ignoreCase = true)) {
             listOf(aar, script).firstOrNull { !it.isFile }?.let {
@@ -230,6 +239,66 @@ abstract class FetchFreeturnAar : DefaultTask() {
         stamp.writeText(tag)
         publishScript(script)
         logger.lifecycle("FreeTurn: $tag -> ${aar.parentFile.path}")
+    }
+
+    /**
+     * Собирает ядро из submodule `core/` через gomobile - теми же флагами, что Taskfile
+     * ядра. Пересборка только когда сменился коммит submodule.
+     */
+    private fun buildFromSource(aar: File, script: File, stamp: File, installed: String?) {
+        val core = coreDir.get().asFile
+        if (!File(core, "mobile").isDirectory) {
+            throw GradleException("FreeTurn: submodule core/ пуст - выполните git submodule update --init --recursive")
+        }
+        val sha = gitOutput(core, "rev-parse", "HEAD")
+        val tag = "source:$sha"
+        if (tag == installed && aar.isFile && script.isFile) {
+            publishScript(script)
+            return
+        }
+        val gomobile = findTool("gomobile")
+            ?: throw GradleException("FreeTurn: gomobile не найден - go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20260821190718-4776eadac327 && gomobile init")
+        val sdk = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
+            ?: throw GradleException("FreeTurn: задайте ANDROID_HOME (нужен NDK)")
+        val ndk = File(sdk, "ndk").listFiles()?.filter { it.isDirectory }?.maxByOrNull { it.name }
+            ?: throw GradleException("FreeTurn: в $sdk/ndk нет NDK")
+
+        aar.parentFile.mkdirs()
+        aar.delete()
+        val ldflags = "-checklinkname=0 -s -w -extldflags=-Wl,-z,max-page-size=16384 " +
+            "-X github.com/samosvalishe/free-turn-proxy/mobile.version=$sha"
+        logger.lifecycle("FreeTurn: gomobile bind core@${sha.take(7)}")
+        val pb = ProcessBuilder(
+            gomobile, "bind", "-target", "android/arm64,android/arm", "-androidapi", "24",
+            "-javapkg", "com.freeturn.core", "-ldflags", ldflags, "-o", aar.absolutePath, "./mobile"
+        ).directory(core).redirectErrorStream(true)
+        pb.environment()["ANDROID_NDK_HOME"] = ndk.absolutePath
+        pb.environment()["GOTOOLCHAIN"] = "auto"
+        // gomobile ищет gobind в PATH: берём каталог самого gomobile.
+        File(gomobile).parentFile.let { pb.environment()["PATH"] = it.path + File.pathSeparator + pb.environment()["PATH"].orEmpty() }
+        val proc = pb.start()
+        val output = proc.inputStream.bufferedReader().readText()
+        if (proc.waitFor() != 0 || !aar.isFile) {
+            throw GradleException("FreeTurn: gomobile bind не собрался:\n${output.takeLast(3000)}")
+        }
+        File(core, "scripts/install.sh").copyTo(script, overwrite = true)
+        stamp.writeText(tag)
+        publishScript(script)
+    }
+
+    private fun gitOutput(dir: File, vararg args: String): String {
+        val proc = ProcessBuilder(listOf("git") + args).directory(dir).redirectErrorStream(true).start()
+        val out = proc.inputStream.bufferedReader().readText().trim()
+        if (proc.waitFor() != 0) throw GradleException("FreeTurn: git ${args.joinToString(" ")} в $dir: $out")
+        return out
+    }
+
+    private fun findTool(name: String): String? {
+        val dirs = System.getenv("PATH").orEmpty().split(File.pathSeparator).toMutableList()
+        System.getenv("GOBIN")?.let { dirs.add(0, it) }
+        System.getenv("GOPATH")?.let { dirs.add(0, File(it, "bin").path) }
+        System.getProperty("user.home")?.let { dirs.add(File(it, "go/bin").path) }
+        return dirs.map { File(it, name) }.firstOrNull { it.canExecute() }?.absolutePath
     }
 
     private fun publishScript(script: File) {
@@ -365,6 +434,7 @@ val fetchFreeturnAar = tasks.register<FetchFreeturnAar>("fetchFreeturnAar") {
     cacheDir.set(layout.dir(provider { File(gradle.gradleUserHomeDir, "caches/freeturn-core") }))
     aarFile.set(layout.projectDirectory.file("libs/freeturn.aar"))
     scriptFile.set(layout.projectDirectory.file("libs/install.sh"))
+    coreDir.set(rootProject.layout.projectDirectory.dir("core"))
     // Версия резолвится в рантайме - актуальность решает stamp-файл внутри таски
     outputs.upToDateWhen { false }
 }
