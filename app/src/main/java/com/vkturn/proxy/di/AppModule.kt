@@ -10,6 +10,8 @@ import com.vkturn.proxy.domain.proxy.ProxyLog
 import com.vkturn.proxy.domain.proxy.ProxyOrchestrator
 import com.vkturn.proxy.domain.proxy.ProxyServiceLauncher
 import com.vkturn.proxy.domain.proxy.ProxyStore
+import com.vkturn.proxy.domain.proxy.VkSessionVerifier
+import com.vkturn.proxy.domain.proxy.VkVerifier
 import com.vkturn.proxy.service.AndroidProxyServiceLauncher
 import com.vkturn.proxy.domain.ssh.SSHManager
 import com.vkturn.proxy.domain.server.ServerSetupRepository
@@ -17,6 +19,7 @@ import com.vkturn.proxy.domain.share.ShareRepository
 import com.vkturn.proxy.domain.ssh.SshRepository
 import com.vkturn.proxy.viewmodel.share.ImportViewModel
 import com.vkturn.proxy.viewmodel.proxy.ProxyViewModel
+import com.vkturn.proxy.viewmodel.proxy.VkAuthViewModel
 import com.vkturn.proxy.viewmodel.server.ServerSetupViewModel
 import com.vkturn.proxy.viewmodel.server.ServerViewModel
 import com.vkturn.proxy.viewmodel.settings.SettingsViewModel
@@ -26,6 +29,7 @@ import com.vkturn.proxy.viewmodel.share.ShareViewModel
 import com.vkturn.proxy.ui.util.AndroidHaptics
 import com.vkturn.proxy.viewmodel.Haptics
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import java.io.File
@@ -34,6 +38,7 @@ val appModule = module {
     single { AppPreferences(androidContext()) }
     single { ProxyStore() }
     single { PingMeter(androidContext()) }
+    single<VkVerifier> { VkSessionVerifier(androidContext()) }
     single { ProxyLog(File(androidContext().filesDir, "logs")) }
     single<ProxyServiceLauncher> { AndroidProxyServiceLauncher(androidContext(), get(), get()) }
     // Ядро одно на процесс: сессия переживает пересоздание сервиса.
@@ -54,6 +59,7 @@ val appModule = module {
     single<Haptics> { AndroidHaptics(androidContext()) }
 
     viewModelOf(::ProxyViewModel)
+    viewModel { VkAuthViewModel(get(), get(), get(), get(), get()) }
     viewModelOf(::ServerViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::ServerConfigViewModel)

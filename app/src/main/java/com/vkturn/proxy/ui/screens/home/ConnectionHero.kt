@@ -53,7 +53,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -109,18 +108,25 @@ internal fun ConnectionHero(
 
         Spacer(Modifier.height(Spacing.md))
 
-        StatsPill(status = status, kind = kind, uptimeText = uptimeText, showStreams = showStreams)
+        StatsPill(
+            status = status,
+            kind = kind,
+            uptimeText = uptimeText,
+            showStreams = showStreams,
+            reducedMotion = reducedMotion
+        )
     }
 }
 
 private val HeroButtonSize = 148.dp
 
-// Captcha - тоже Busy: прокси под капчей работает, объяснение в строке статуса.
-private enum class HeroKind { Idle, Busy, Running, Error }
+// Auth - отдельное состояние ожидания действия пользователя (warningContainer, не error).
+private enum class HeroKind { Idle, Busy, Running, Auth, Error }
 
 private fun ProxyPhase.heroKind(): HeroKind = when (this) {
     ProxyPhase.Connected -> HeroKind.Running
-    ProxyPhase.Starting, ProxyPhase.Connecting, ProxyPhase.Captcha -> HeroKind.Busy
+    ProxyPhase.Starting, ProxyPhase.Connecting -> HeroKind.Busy
+    ProxyPhase.AuthRequired -> HeroKind.Auth
     ProxyPhase.Error -> HeroKind.Error
     ProxyPhase.Idle -> HeroKind.Idle
 }
@@ -141,6 +147,7 @@ private fun HeroToggleButton(
         HeroKind.Running -> stringResource(
             if (tunnelActive) R.string.tunnel_active_stop else R.string.proxy_active_stop
         )
+        HeroKind.Auth -> stringResource(R.string.proxy_auth_required_stop)
         HeroKind.Error -> stringResource(R.string.proxy_error_restart)
         HeroKind.Idle -> stringResource(R.string.start_proxy)
     }
@@ -151,6 +158,7 @@ private fun HeroToggleButton(
     val containerColor by animateColorAsState(
         targetValue = when (kind) {
             HeroKind.Running -> extended.successContainer
+            HeroKind.Auth -> extended.warningContainer
             HeroKind.Error -> MaterialTheme.colorScheme.errorContainer
             HeroKind.Busy -> MaterialTheme.colorScheme.secondaryContainer
             HeroKind.Idle -> MaterialTheme.colorScheme.primaryContainer
@@ -161,6 +169,7 @@ private fun HeroToggleButton(
     val contentColor by animateColorAsState(
         targetValue = when (kind) {
             HeroKind.Running -> extended.onSuccessContainer
+            HeroKind.Auth -> extended.onWarningContainer
             HeroKind.Error -> MaterialTheme.colorScheme.onErrorContainer
             HeroKind.Busy -> MaterialTheme.colorScheme.onSecondaryContainer
             HeroKind.Idle -> MaterialTheme.colorScheme.onPrimaryContainer
@@ -179,6 +188,7 @@ private fun HeroToggleButton(
         HeroKind.Idle -> MaterialShapes.Cookie12Sided
         HeroKind.Busy -> MaterialShapes.Sunny
         HeroKind.Running -> MaterialShapes.Circle
+        HeroKind.Auth -> MaterialShapes.Cookie9Sided
         HeroKind.Error -> MaterialShapes.SoftBurst
     }
     val rotation = rememberHeroSpin(spinning = kind == HeroKind.Busy && !reducedMotion)
@@ -208,7 +218,6 @@ private fun HeroToggleButton(
             reducedMotion = reducedMotion,
             onClick = onClick,
             color = containerColor,
-            tonalElevation = if (kind == HeroKind.Running) 3.dp else 1.dp,
             modifier = Modifier
                 .size(HeroButtonSize)
                 .leafSpin(handSpin, spinnable)
@@ -241,7 +250,6 @@ private fun MorphingHeroSurface(
     reducedMotion: Boolean,
     onClick: () -> Unit,
     color: Color,
-    tonalElevation: Dp,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
@@ -250,7 +258,6 @@ private fun MorphingHeroSurface(
         modifier = modifier,
         shape = rememberMorphingShape(target, reducedMotion),
         color = color,
-        tonalElevation = tonalElevation,
         content = content
     )
 }
@@ -317,6 +324,10 @@ private fun HeroIcon(kind: HeroKind, tint: Color) {
                 painterResource(R.drawable.check_circle_24px), null,
                 Modifier.size(52.dp), tint = tint
             )
+            HeroKind.Auth -> Icon(
+                painterResource(R.drawable.person_24px), null,
+                Modifier.size(52.dp), tint = tint
+            )
             HeroKind.Error -> Icon(
                 painterResource(R.drawable.error_24px), null,
                 Modifier.size(52.dp), tint = tint
@@ -337,13 +348,14 @@ private fun StatusLabel(status: ProxyStatus, reducedMotion: Boolean) {
         )
         ProxyPhase.Starting, ProxyPhase.Connecting -> stringResource(R.string.proxy_connecting)
         ProxyPhase.Error -> status.error.ifBlank { stringResource(R.string.notif_proxy_connect_error) }
-        ProxyPhase.Captcha -> stringResource(R.string.proxy_captcha_required)
+        ProxyPhase.AuthRequired -> stringResource(R.string.proxy_auth_required)
         ProxyPhase.Idle -> stringResource(R.string.proxy_press_to_start)
     }
     val color by animateColorAsState(
         targetValue = when (status.phase) {
             ProxyPhase.Connected -> MaterialTheme.extendedColorScheme.success
-            ProxyPhase.Error, ProxyPhase.Captcha -> MaterialTheme.colorScheme.error
+            ProxyPhase.AuthRequired -> MaterialTheme.extendedColorScheme.warning
+            ProxyPhase.Error -> MaterialTheme.colorScheme.error
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
@@ -376,7 +388,13 @@ private fun StatusLabel(status: ProxyStatus, reducedMotion: Boolean) {
 }
 
 @Composable
-private fun StatsPill(status: ProxyStatus, kind: HeroKind, uptimeText: String?, showStreams: Boolean) {
+private fun StatsPill(
+    status: ProxyStatus,
+    kind: HeroKind,
+    uptimeText: String?,
+    showStreams: Boolean,
+    reducedMotion: Boolean
+) {
     val counts = when {
         !showStreams || !status.busy -> null
         status.total > 0 -> "${status.active}/${status.total}"
@@ -394,9 +412,11 @@ private fun StatsPill(status: ProxyStatus, kind: HeroKind, uptimeText: String?, 
         if (pillText != null) lastText = pillText
         AnimatedVisibility(
             visible = pillText != null,
-            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+            enter = if (reducedMotion) androidx.compose.animation.EnterTransition.None
+            else fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
                 scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), initialScale = 0.8f),
-            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+            exit = if (reducedMotion) androidx.compose.animation.ExitTransition.None
+            else fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
                 scaleOut(MaterialTheme.motionScheme.fastEffectsSpec(), targetScale = 0.8f)
         ) {
             Surface(

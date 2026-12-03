@@ -1,5 +1,7 @@
 package com.vkturn.proxy.ui.navigation
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -17,6 +19,7 @@ import com.vkturn.proxy.ui.screens.settings.ServersListScreen
 import com.vkturn.proxy.ui.screens.settings.SettingsScreen
 import com.vkturn.proxy.ui.screens.sshsetup.SshSetupScreen
 import com.vkturn.proxy.viewmodel.proxy.ProxyViewModel
+import com.vkturn.proxy.viewmodel.proxy.VkAuthViewModel
 import com.vkturn.proxy.viewmodel.server.ServerConfigViewModel
 import com.vkturn.proxy.viewmodel.server.ServerViewModel
 import com.vkturn.proxy.viewmodel.settings.SettingsViewModel
@@ -27,11 +30,17 @@ internal fun NavGraphBuilder.settingsGraph(
     settingsViewModel: SettingsViewModel,
     serverConfigViewModel: ServerConfigViewModel,
     proxyViewModel: ProxyViewModel,
+    vkAuthViewModel: VkAuthViewModel,
     serverViewModel: ServerViewModel
 ) {
     navigation<SettingsGraph>(startDestination = Settings) {
         composable<Settings> {
+            val vkAuth by vkAuthViewModel.state.collectAsStateWithLifecycle()
             SettingsScreen(
+                vkSessionActive = vkAuth.sessionActive,
+                vkDisplayName = vkAuth.profile.displayName,
+                vkAvatarPath = vkAuth.profile.avatarPath,
+                onOpenVkAccount = vkAuthViewModel::openAccountSheet,
                 onOpenServers = { navController.navigate(ServersList) },
                 onOpenApp = { navController.navigate(AppSettings) },
                 onOpenAdvanced = { navController.navigate(Advanced) },

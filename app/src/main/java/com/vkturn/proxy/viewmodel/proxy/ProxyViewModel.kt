@@ -1,37 +1,36 @@
 package com.vkturn.proxy.viewmodel.proxy
 
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
-import com.vkturn.proxy.domain.proxy.TrafficStats
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.FlowPreview
-import android.os.SystemClock
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import com.vkturn.proxy.domain.proxy.PingState
-import com.vkturn.proxy.domain.proxy.PingResult
-import com.vkturn.proxy.domain.proxy.PingMeter
 import com.vkturn.proxy.data.AppPreferences
 import com.vkturn.proxy.domain.proxy.LogEntry
+import com.vkturn.proxy.domain.proxy.PingMeter
+import com.vkturn.proxy.domain.proxy.PingResult
+import com.vkturn.proxy.domain.proxy.PingState
 import com.vkturn.proxy.domain.proxy.ProxyEngine
 import com.vkturn.proxy.domain.proxy.ProxyLog
 import com.vkturn.proxy.domain.proxy.ProxyPhase
 import com.vkturn.proxy.domain.proxy.ProxyServiceLauncher
 import com.vkturn.proxy.domain.proxy.ProxyStatus
 import com.vkturn.proxy.domain.proxy.ProxyStore
+import com.vkturn.proxy.domain.proxy.TrafficStats
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 class ProxyViewModel(
@@ -40,7 +39,7 @@ class ProxyViewModel(
     private val engine: ProxyEngine,
     private val store: ProxyStore,
     private val log: ProxyLog,
-    private val pingMeter: PingMeter
+    private val pingMeter: PingMeter,
 ) : ViewModel() {
 
     val status: StateFlow<ProxyStatus> = store.status
@@ -49,10 +48,8 @@ class ProxyViewModel(
     val traffic: StateFlow<TrafficStats> =
         engine.traffic.stats(store.status)
 
-    private val pingKick = MutableSharedFlow<Unit>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
+    // Без буфера: клик во время уже идущего замера игнорируется, а во время ожидания сразу будит цикл.
+    private val pingKick = MutableSharedFlow<Unit>()
 
     private var lastPing: Long? = null
     private var lastPingAt = 0L
@@ -83,32 +80,39 @@ class ProxyViewModel(
     private fun pingLoop() = flow {
         var failures = 0
         var manual = false
+        var lastOutside = false
         while (true) {
+            val showMeasuring = manual || (lastPing == null && !lastOutside)
             val gap = PING_MIN_GAP_MS -
                 (SystemClock.elapsedRealtime() - lastPingAt)
             if (gap > 0) {
-                emit(PingState(lastPing))
+                emit(PingState(lastPing, measuring = showMeasuring, outside = lastOutside))
                 delay(gap)
             }
-            emit(PingState(lastPing, measuring = manual))
+            emit(PingState(lastPing, measuring = showMeasuring, outside = lastOutside))
             val result = pingMeter.measure()
             lastPingAt = SystemClock.elapsedRealtime()
             when (result) {
                 is PingResult.Ok -> {
                     lastPing = result.ms
+                    lastOutside = false
                     failures = 0
                 }
-                PingResult.Outside -> lastPing = null
+                PingResult.Outside -> {
+                    lastPing = null
+                    lastOutside = true
+                    failures = 0
+                }
                 PingResult.Failed -> {
+                    lastOutside = false
                     failures++
                     if (failures >= 2) lastPing = null
                 }
             }
-            emit(PingState(lastPing, outside = result is PingResult.Outside))
-            val wait = if (result is PingResult.Ok) {
-                PING_OK_MS
-            } else {
-                (PING_RETRY_MS shl failures.coerceAtMost(4))
+            emit(PingState(lastPing, outside = lastOutside))
+            val wait = when (result) {
+                is PingResult.Ok, PingResult.Outside -> PING_OK_MS
+                PingResult.Failed -> (PING_RETRY_MS shl failures.coerceAtMost(4))
                     .coerceAtMost(PING_MAX_RETRY_MS)
             }
             manual = withTimeoutOrNull(wait) { pingKick.first() } != null
@@ -118,6 +122,7 @@ class ProxyViewModel(
     fun refreshPing() {
         pingKick.tryEmit(Unit)
     }
+
     val logs: StateFlow<List<LogEntry>> = log.lines
 
     fun start() {
@@ -151,9 +156,6 @@ class ProxyViewModel(
             launcher.start()
         }
     }
-
-    /** Окно закрыл пользователь; ядро ждёт решения дальше и выдаст новую капчу. */
-    fun dismissCaptcha() = store.setCaptcha("", manual = false)
 
     /** С экрана чистим и файл: сохранять историю против воли пользователя незачем. */
     fun clearLogs() = log.clearAll()

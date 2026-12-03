@@ -3,13 +3,16 @@ package com.vkturn.proxy.viewmodel.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.webkit.CookieManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vkturn.proxy.data.AppPreferences
 import com.vkturn.proxy.data.backup.BackupCrypto
 import com.vkturn.proxy.domain.backup.BackupManager
+import com.vkturn.proxy.domain.proxy.ProxyEngine
 import com.vkturn.proxy.domain.proxy.ProxyLog
 import com.vkturn.proxy.domain.proxy.ProxyServiceLauncher
+import com.vkturn.proxy.domain.proxy.VkVerifier
 import com.vkturn.proxy.domain.ssh.SshRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +36,8 @@ sealed interface BackupEvent {
 class BackupViewModel(
     private val prefs: AppPreferences,
     private val proxyLauncher: ProxyServiceLauncher,
+    private val engine: ProxyEngine,
+    private val verifier: VkVerifier,
     private val sshRepository: SshRepository,
     private val backupManager: BackupManager,
     private val log: ProxyLog,
@@ -92,6 +97,14 @@ class BackupViewModel(
     fun resetAllSettings() {
         viewModelScope.launch {
             proxyLauncher.stop()
+            engine.clearVkSession()
+            verifier.clearCachedAvatar()
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    CookieManager.getInstance().removeAllCookies(null)
+                    CookieManager.getInstance().flush()
+                }
+            }
             prefs.resetAll()
             sshRepository.resetAll()
             log.clearAll()
