@@ -45,6 +45,31 @@
 
 ---
 
+## Сборка
+
+Ядро подключено как git submodule `core/` ([LeadRider/free-turn-proxy](https://github.com/LeadRider/free-turn-proxy), ветка `master`) и собирается из исходников через `gomobile`.
+
+```bash
+git clone --recurse-submodules https://github.com/LeadRider/turn-proxy-android.git
+cd turn-proxy-android
+
+# Нужны Android SDK 37, NDK 27.2.12479018 и Go (GOTOOLCHAIN=auto)
+go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20260821190718-4776eadac327
+gomobile init
+
+./gradlew :app:assembleDebug
+```
+
+Если репозиторий уже склонирован без submodule:
+
+```bash
+git submodule update --init core
+```
+
+Для release-сборки нужен `keystore.properties` с параметрами подписи (в git не входит).
+
+---
+
 ## Благодарность
 
 * **[hackdiaz-dev](https://github.com/hackdiaz-dev/turn-proxy-android)** - оригинальный проект `turn-proxy-android`

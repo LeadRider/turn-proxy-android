@@ -21,5 +21,6 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           # Свой PAT нужен, чтобы события release-please запускали другие workflow.
-          # Без секрета работает github.token, но тогда тег не запустит Release.
+          # Без секрета работает github.token, но тогда тег не запустит Release;
+          # в этом случае Release можно запустить вручную (workflow_dispatch) по тегу.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
