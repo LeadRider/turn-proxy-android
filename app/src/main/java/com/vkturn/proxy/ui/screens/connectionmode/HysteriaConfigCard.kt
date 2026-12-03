@@ -9,6 +9,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.vkturn.proxy.R
 import com.vkturn.proxy.ui.components.SectionLabel
+import com.vkturn.proxy.ui.components.SettingsEntryRow
+import com.vkturn.proxy.viewmodel.server.HysteriaFetchState
 import com.vkturn.proxy.ui.components.SettingsCard
 import com.vkturn.proxy.ui.components.SettingsFieldSlot
 import com.vkturn.proxy.ui.components.SettingsRowDivider
@@ -29,9 +31,26 @@ internal fun HysteriaConfigCard(
     insecure: Boolean,
     onInsecure: (Boolean) -> Unit,
     privacyMode: Boolean,
+    fetchState: HysteriaFetchState,
+    onFetch: (() -> Unit)?,
 ) {
     SectionLabel(stringResource(R.string.connection_config_section))
     SettingsCard {
+        if (onFetch != null) {
+            SettingsEntryRow(
+                iconRes = R.drawable.cloud_download_24px,
+                title = stringResource(R.string.hysteria_fetch_title),
+                subtitle = when (fetchState) {
+                    HysteriaFetchState.Running -> stringResource(R.string.hysteria_fetch_running)
+                    HysteriaFetchState.Done -> stringResource(R.string.hysteria_fetch_done)
+                    is HysteriaFetchState.Error -> fetchState.message
+                    HysteriaFetchState.Idle -> stringResource(R.string.hysteria_fetch_desc)
+                },
+                enabled = !privacyMode && fetchState != HysteriaFetchState.Running,
+                onClick = onFetch
+            )
+            SettingsRowDivider()
+        }
         SettingsFieldSlot {
             OutlinedTextField(
                 value = server.redact(privacyMode),

@@ -3,6 +3,7 @@ package com.vkturn.proxy.viewmodel.server
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vkturn.proxy.R
 import com.vkturn.proxy.data.AppPreferences
 import com.vkturn.proxy.data.config.ClientConfig
 import com.vkturn.proxy.data.config.KcpProfile
@@ -56,6 +57,9 @@ class ServerConfigViewModel(
     private val _cleanupState = MutableStateFlow<ServerCleanupState>(ServerCleanupState.Idle)
     val cleanupState: StateFlow<ServerCleanupState> = _cleanupState.asStateFlow()
 
+    private val _hysteriaState = MutableStateFlow<HysteriaFetchState>(HysteriaFetchState.Idle)
+    val hysteriaState: StateFlow<HysteriaFetchState> = _hysteriaState.asStateFlow()
+
     // Ручной сервер создаётся неактивным и с sync OFF, чтобы его можно было донастроить без SSH.
     fun addManualServer(name: String, onAdded: (String) -> Unit) {
         viewModelScope.launch {
@@ -99,6 +103,40 @@ class ServerConfigViewModel(
                 .onSuccess { _cleanupState.value = ServerCleanupState.Done }
                 .onFailure { _cleanupState.value = ServerCleanupState.Error(it.uiError(appContext)) }
         }
+    }
+
+    /**
+     * Читает параметры Hysteria2 с сервера; если сервер ещё без Hysteria2 - ставит его.
+     * Результат пишется в клиентский конфиг сервера.
+     */
+    fun fetchHysteria(id: String) {
+        viewModelScope.launch {
+            val srv = serversSnapshot.value.list.firstOrNull { it.id == id } ?: return@launch
+            val cfg = srv.ssh
+            _hysteriaState.value = HysteriaFetchState.Running
+            serverSetup.hysteriaShow(cfg)
+                .recoverCatching { serverSetup.hysteriaInstall(cfg, cfg.ip).getOrThrow() }
+                .onSuccess { data ->
+                    val client = data.client
+                    if (client == null) {
+                        _hysteriaState.value = HysteriaFetchState.Error(appContext.getString(R.string.hysteria_fetch_no_data))
+                        return@onSuccess
+                    }
+                    prefs.updateServer(id) {
+                        it.copy(client = it.client.copy(
+                            hysteriaServer = client.server,
+                            hysteriaPassword = client.password,
+                            hysteriaPin = client.pinSha256,
+                        ))
+                    }
+                    _hysteriaState.value = HysteriaFetchState.Done
+                }
+                .onFailure { _hysteriaState.value = HysteriaFetchState.Error(it.uiError(appContext)) }
+        }
+    }
+
+    fun resetHysteriaState() {
+        _hysteriaState.value = HysteriaFetchState.Idle
     }
 
     fun updateServerClient(id: String, transform: (ClientConfig) -> ClientConfig) {
@@ -239,3 +277,11 @@ private fun Server.withServerConfig(
         )
     )
 }
+
+sealed class HysteriaFetchState {
+    data object Idle : HysteriaFetchState()
+    data object Running : HysteriaFetchState()
+    data object Done : HysteriaFetchState()
+    data class Error(val message: String) : HysteriaFetchState()
+}
+

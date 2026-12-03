@@ -571,6 +571,11 @@
     <string name="hysteria_server_label">Server address host:port</string>
     <string name="hysteria_password_label">Password</string>
     <string name="hysteria_server_name_label">SNI (optional)</string>
+    <string name="hysteria_fetch_title">Fetch from server</string>
+    <string name="hysteria_fetch_desc">Read Hysteria2 settings over SSH; install it if the server does not have it</string>
+    <string name="hysteria_fetch_running">Connecting to server…</string>
+    <string name="hysteria_fetch_done">Hysteria2 settings fetched from the server</string>
+    <string name="hysteria_fetch_no_data">The server returned no Hysteria2 settings</string>
     <string name="hysteria_pin_label">Certificate SHA-256 pin</string>
     <string name="hysteria_pin_desc">pinSHA256 from the server client.json</string>
     <string name="hysteria_insecure_title">Skip certificate check</string>

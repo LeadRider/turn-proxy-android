@@ -25,6 +25,10 @@ sealed class ServerCommand {
     data class ClientConf(val name: String) : ServerCommand()
     data class ClientRemove(val name: String) : ServerCommand()
     data object Uninstall : ServerCommand()
+    /** Hysteria2 на сервере; host - адрес, который клиенты увидят в настройках. */
+    data class HysteriaInstall(val host: String) : ServerCommand()
+    data object HysteriaShow : ServerCommand()
+    data object HysteriaRemove : ServerCommand()
 
     fun toArgv(): List<String> = when (this) {
         is Probe -> listOf("probe")
@@ -41,6 +45,9 @@ sealed class ServerCommand {
         is ClientRemove -> listOf("client-remove", "--name=$name")
         // Снос целиком: приложение не ведёт серверы, где FreeTurn удалён, а WG оставлен.
         is Uninstall -> listOf("uninstall", "--target=all", "--purge")
+        is HysteriaInstall -> listOf("hysteria-install", "--host=$host")
+        is HysteriaShow -> listOf("hysteria-show")
+        is HysteriaRemove -> listOf("hysteria-remove")
     }
 }
 

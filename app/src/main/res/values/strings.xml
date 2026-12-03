@@ -603,6 +603,11 @@
     <string name="hysteria_server_label">Адрес сервера host:port</string>
     <string name="hysteria_password_label">Пароль</string>
     <string name="hysteria_server_name_label">SNI (необязательно)</string>
+    <string name="hysteria_fetch_title">Получить с сервера</string>
+    <string name="hysteria_fetch_desc">Прочитать параметры Hysteria2 по SSH; если его нет на сервере, установить</string>
+    <string name="hysteria_fetch_running">Подключение к серверу…</string>
+    <string name="hysteria_fetch_done">Параметры Hysteria2 получены с сервера</string>
+    <string name="hysteria_fetch_no_data">Сервер не вернул параметры Hysteria2</string>
     <string name="hysteria_pin_label">Отпечаток сертификата SHA-256</string>
     <string name="hysteria_pin_desc">client.json с сервера: поле pinSHA256</string>
     <string name="hysteria_insecure_title">Не проверять сертификат</string>

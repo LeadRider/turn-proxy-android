@@ -87,3 +87,18 @@ data class ClientData(
 data class LogsData(
     val lines: List<String> = emptyList(),
 )
+
+/** Параметры Hysteria2 от `hysteria-show` / `hysteria-install`; ключи как в client.json. */
+@Serializable
+data class HysteriaData(
+    val client: HysteriaClientDto? = null,
+    val link: String = "",
+)
+
+@Serializable
+data class HysteriaClientDto(
+    val server: String = "",
+    val password: String = "",
+    @SerialName("pinSHA256") val pinSha256: String = "",
+)
+

@@ -312,7 +312,13 @@ fun ConnectionModeScreen(
                     )
 
                     if (isHysteria) {
+                        val fetchTarget = serverId ?: snapshot.activeId
+                        val fetchState by serverConfigViewModel.hysteriaState.collectAsStateWithLifecycle()
                         HysteriaConfigCard(
+                            fetchState = fetchState,
+                            onFetch = fetchTarget?.let { id ->
+                                { serverConfigViewModel.fetchHysteria(id) }
+                            },
                             server = hyServer,
                             onServer = { hyServer = it; vpnDirty = true },
                             password = hyPassword,
