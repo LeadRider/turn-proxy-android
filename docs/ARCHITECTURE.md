@@ -18,7 +18,7 @@ ui/ (Compose)  ->  viewmodel/  ->  domain/  ->  data/
 
 Ядро поставляется как `app/libs/freeturn.aar` (gomobile-биндинг, пакет
 `com.freeturn.core.mobile`). AAR и `install.sh` скачиваются Gradle-таской
-`fetchFreeturnAar` из релизов [free-turn-proxy](https://github.com/hackdiaz-dev/free-turn-proxy);
+`fetchFreeturnAar` из релизов [free-turn-proxy](https://github.com/LeadRider/free-turn-proxy) (форк upstream [hackdiaz-dev/free-turn-proxy](https://github.com/hackdiaz-dev/free-turn-proxy) с Hysteria2);
 версия закреплена в `gradle.properties` (`freeturnAar=4.2.1`).
 
 `ProxyEngine` — единственное место, которое вызывает `Mobile`:

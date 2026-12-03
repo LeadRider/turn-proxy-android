@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[![Core](https://img.shields.io/badge/Core-free--turn--proxy-blue?style=for-the-badge&logo=github&logoColor=white)](https://github.com/hackdiaz-dev/free-turn-proxy)
+[![Core](https://img.shields.io/badge/Core-free--turn--proxy-blue?style=for-the-badge&logo=github&logoColor=white)](https://github.com/LeadRider/free-turn-proxy)
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Material 3](https://img.shields.io/badge/Material-3-757575?style=for-the-badge&logo=materialdesign&logoColor=white)
