@@ -35,6 +35,7 @@ fun ProtocolPills(protocol: AccessProtocol, obfOn: Boolean) {
                     AccessProtocol.AWG -> R.string.protocol_awg
                     AccessProtocol.WG -> R.string.protocol_wg
                     AccessProtocol.PROXY -> R.string.protocol_proxy
+                    AccessProtocol.HYSTERIA -> R.string.protocol_hysteria
                 }
             ),
             container = MaterialTheme.colorScheme.secondaryContainer,

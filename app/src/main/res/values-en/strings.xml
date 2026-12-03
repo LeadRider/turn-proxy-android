@@ -567,6 +567,7 @@
     <string name="vpn_protocol_section">Tunnel protocol</string>
     <string name="vpn_protocol_wireguard">WireGuard / AWG</string>
     <string name="vpn_protocol_hysteria">Hysteria2</string>
+    <string name="protocol_hysteria">Hysteria2</string>
     <string name="hysteria_server_label">Server address host:port</string>
     <string name="hysteria_password_label">Password</string>
     <string name="hysteria_server_name_label">SNI (optional)</string>

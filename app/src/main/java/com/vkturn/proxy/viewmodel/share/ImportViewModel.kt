@@ -124,6 +124,10 @@ class ImportViewModel(
     // стартовал бы с конфигом, который отвергнет ядро или сервер.
     private fun requireUsable(link: FreeturnLink) {
         require(link.provider in Provider.VALUES) { "unknown provider" }
+        link.hysteria?.let {
+            require(it.password.isNotBlank()) { "hysteria password is empty" }
+            require(it.pin.isBlank() || it.pin.matches(Regex("^[0-9a-fA-F]{64}$"))) { "bad hysteria pin" }
+        }
         require(!link.bond || (link.mode == ProxyMode.TCP && link.wgConf.isBlank())) { "bond requires TCP proxy" }
         if (link.obfProfile.isBlank() || link.obfProfile == ObfProfile.NONE) return
         require(link.obfProfile in ObfProfile.VALUES) { "unknown obf profile" }
@@ -144,9 +148,16 @@ class ImportViewModel(
                 threads = link.n.takeIf { it > 0 } ?: ClientConfig.DEFAULT_THREADS,
                 streamsPerCred = link.streamsPerCred.takeIf { it > 0 }
                     ?: ClientConfig.DEFAULT_STREAMS_PER_CRED,
-                tunnelTransport = if (wgConf.isNotEmpty()) TunnelTransport.WIREGUARD
-                else TunnelTransport.NONE,
+                tunnelTransport = when {
+                    link.hysteria != null -> TunnelTransport.HYSTERIA
+                    wgConf.isNotEmpty() -> TunnelTransport.WIREGUARD
+                    else -> TunnelTransport.NONE
+                },
                 wireGuardConfig = wgConf,
+                hysteriaServer = link.peer,
+                hysteriaPassword = link.hysteria?.password.orEmpty(),
+                hysteriaPin = link.hysteria?.pin?.lowercase().orEmpty(),
+                hysteriaServerName = link.hysteria?.serverName.orEmpty(),
                 clientId = link.clientId.trim(),
                 dnsMode = link.dnsMode.takeIf { it in DnsMode.VALUES } ?: DnsMode.AUTO,
                 customDns = DnsList.normalize(link.dnsServers),

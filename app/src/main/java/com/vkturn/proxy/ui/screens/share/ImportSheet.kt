@@ -130,7 +130,9 @@ fun ImportSheet(
             )
 
             ProtocolPills(
-                protocol = remember(link.wgConf) { AccessProtocol.of(link.wgConf) },
+                protocol = remember(link) {
+                    if (link.hysteria != null) AccessProtocol.HYSTERIA else AccessProtocol.of(link.wgConf)
+                },
                 obfOn = link.obfProfile.isNotEmpty() && link.obfProfile != ObfProfile.NONE
             )
 

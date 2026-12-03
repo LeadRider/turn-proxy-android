@@ -170,4 +170,26 @@ class FreeturnLinkTest {
     private fun b64Link(json: String): String =
         FreeturnLink.SCHEME + Base64.getUrlEncoder().withoutPadding()
             .encodeToString(json.toByteArray(Charsets.UTF_8))
+
+    @Test
+    fun hysteriaSettingsRoundTrip() {
+        val link = FreeturnLink(
+            provider = "vk",
+            peer = "203.0.113.10:56000",
+            hysteria = HysteriaLink(password = "bad6489", pin = "ab".repeat(32), serverName = "vpn.example"),
+        )
+        val parsed = FreeturnLink.parse(link.encode()).getOrThrow()
+        assertEquals(link.hysteria, parsed.hysteria)
+        assertEquals("", parsed.wgConf)
+    }
+
+    @Test
+    fun hysteriaLinkFromInstallerParses() {
+        // Ссылка в том виде, в каком её печатает `install.sh hysteria show`.
+        val json = """{"v":1,"provider":"vk","peer":"203.0.113.10:56000","name":"hysteria","hy":{"password":"bad6489","pin":"${"ab".repeat(32)}"}}"""
+        val raw = "vkturn://" + Base64.getUrlEncoder().withoutPadding().encodeToString(json.toByteArray(Charsets.UTF_8))
+        val parsed = FreeturnLink.parse(raw).getOrThrow()
+        assertEquals("bad6489", parsed.hysteria?.password)
+        assertEquals("", parsed.hysteria?.serverName)
+    }
 }

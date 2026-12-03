@@ -29,7 +29,9 @@ data class FreeturnLink(
     val name: String = "",
     /** Ссылка на звонок владельца - опционально, иначе получатель вводит свою. */
     val callLink: String = "",
-    val wgConf: String = ""
+    val wgConf: String = "",
+    /** Туннель Hysteria2 сервера установщика; взаимоисключим с [wgConf]. */
+    val hysteria: HysteriaLink? = null
 ) {
     fun encode(): String {
         val sb = StringBuilder("{")
@@ -54,6 +56,7 @@ data class FreeturnLink(
         if (name.isNotEmpty()) sb.field("name", jsonString(name))
         if (callLink.isNotEmpty()) sb.field("vk", jsonString(callLink))
         if (wgConf.isNotEmpty()) sb.field("wg", jsonString(wgConf))
+        hysteria?.let { sb.field("hy", hysteriaJson(it)) }
         sb.append('}')
         return SCHEME + Base64.getUrlEncoder().withoutPadding()
             .encodeToString(sb.toString().toByteArray(Charsets.UTF_8))
@@ -104,7 +107,14 @@ data class FreeturnLink(
                 kcp = o.optJSONObject("kcp")?.let(::parseKcp),
                 name = o.optString("name"),
                 callLink = o.optString("vk"),
-                wgConf = o.optString("wg")
+                wgConf = o.optString("wg"),
+                hysteria = o.optJSONObject("hy")?.let { hy ->
+                    HysteriaLink(
+                        password = hy.optString("password"),
+                        pin = hy.optString("pin"),
+                        serverName = hy.optString("sni")
+                    )
+                }
             )
         }
 
@@ -122,6 +132,13 @@ data class FreeturnLink(
                 ackNoDelay = o.optBoolean("acknodelay", d.ackNoDelay)
             )
         }
+
+        private fun hysteriaJson(h: HysteriaLink): String =
+            "{" + listOf(
+                "\"password\":" + jsonString(h.password),
+                "\"pin\":" + jsonString(h.pin),
+                "\"sni\":" + jsonString(h.serverName),
+            ).joinToString(",") + "}"
 
         private fun kcpJson(p: KcpProfile): String =
             """{"nodelay":${p.noDelay},"interval":${p.interval},"resend":${p.resend},""" +
@@ -149,3 +166,10 @@ data class FreeturnLink(
         }
     }
 }
+
+/** Настройки Hysteria2 из ссылки: пароль, SHA-256 отпечаток сертификата и SNI (необязательно). */
+data class HysteriaLink(
+    val password: String,
+    val pin: String = "",
+    val serverName: String = "",
+)
