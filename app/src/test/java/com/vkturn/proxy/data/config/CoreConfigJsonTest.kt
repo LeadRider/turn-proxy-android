@@ -140,6 +140,7 @@ class CoreConfigJsonTest {
             hysteriaServer = " vpn.example:4443 ",
             hysteriaPassword = "secret",
             hysteriaServerName = "vpn.example",
+            hysteriaPin = "ABCDEF",
             hysteriaInsecure = true,
         )
         val tunnel = parse(hy)["tunnel"]!!.jsonObject
@@ -149,6 +150,7 @@ class CoreConfigJsonTest {
         assertEquals("vpn.example:4443", settings["server"]!!.jsonPrimitive.content)
         assertEquals("secret", settings["password"]!!.jsonPrimitive.content)
         assertEquals("vpn.example", settings["serverName"]!!.jsonPrimitive.content)
+        assertEquals("abcdef", settings["pinSHA256"]!!.jsonPrimitive.content)
         assertTrue(settings["insecure"]!!.jsonPrimitive.content.toBoolean())
     }
 

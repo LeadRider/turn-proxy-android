@@ -111,6 +111,7 @@ fun ConnectionModeScreen(
     var hyServer by remember(fieldsKey) { mutableStateOf(saved.hysteriaServer) }
     var hyPassword by remember(fieldsKey) { mutableStateOf(saved.hysteriaPassword) }
     var hyServerName by remember(fieldsKey) { mutableStateOf(saved.hysteriaServerName) }
+    var hyPin by remember(fieldsKey) { mutableStateOf(saved.hysteriaPin) }
     var hyInsecure by remember(fieldsKey) { mutableStateOf(saved.hysteriaInsecure) }
 
     // Проброс и ARQ - черновики: рестарт пары клиент+сервер идёт по "Применить".
@@ -145,6 +146,7 @@ fun ConnectionModeScreen(
                 hysteriaServer = hyServer.trim(),
                 hysteriaPassword = hyPassword,
                 hysteriaServerName = hyServerName.trim(),
+                hysteriaPin = hyPin.trim(),
                 hysteriaInsecure = hyInsecure
             )
         }
@@ -163,10 +165,11 @@ fun ConnectionModeScreen(
         hyServer = saved.hysteriaServer
         hyPassword = saved.hysteriaPassword
         hyServerName = saved.hysteriaServerName
+        hyPin = saved.hysteriaPin
         hyInsecure = saved.hysteriaInsecure
     }
 
-    LaunchedEffect(fieldsKey, wgConfig, wgName, hyServer, hyPassword, hyServerName, hyInsecure) {
+    LaunchedEffect(fieldsKey, wgConfig, wgName, hyServer, hyPassword, hyServerName, hyPin, hyInsecure) {
         if (!vpnDirty) return@LaunchedEffect
         pendingSave = true
         delay(600)
@@ -316,6 +319,8 @@ fun ConnectionModeScreen(
                             onPassword = { hyPassword = it; vpnDirty = true },
                             serverName = hyServerName,
                             onServerName = { hyServerName = it; vpnDirty = true },
+                            pin = hyPin,
+                            onPin = { hyPin = it; vpnDirty = true },
                             insecure = hyInsecure,
                             onInsecure = { hyInsecure = it; vpnDirty = true },
                             privacyMode = privacyMode

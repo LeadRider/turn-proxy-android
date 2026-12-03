@@ -23,6 +23,8 @@ data class ClientConfig(
     val hysteriaServer: String = "",
     val hysteriaPassword: String = "",
     val hysteriaServerName: String = "",
+    /** SHA-256 отпечаток DER-сертификата сервера (hex). Пусто - обычная проверка цепочки. */
+    val hysteriaPin: String = "",
     /** Принимать сертификат сервера без проверки (самоподписанный). */
     val hysteriaInsecure: Boolean = false,
     val splitTunnelMode: String = SplitTunnelMode.EXCLUDE,

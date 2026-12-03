@@ -76,6 +76,7 @@ internal object ServerJson {
             put("hysteriaServer", p.client.hysteriaServer)
             put("hysteriaPassword", p.client.hysteriaPassword)
             put("hysteriaServerName", p.client.hysteriaServerName)
+            put("hysteriaPin", p.client.hysteriaPin)
             put("hysteriaInsecure", p.client.hysteriaInsecure)
             put("splitTunnelMode", p.client.splitTunnelMode)
             put("splitTunnelApps", p.client.splitTunnelApps)
@@ -144,6 +145,7 @@ internal object ServerJson {
                 hysteriaServer = cliO.optString("hysteriaServer"),
                 hysteriaPassword = cliO.optString("hysteriaPassword"),
                 hysteriaServerName = cliO.optString("hysteriaServerName"),
+                hysteriaPin = cliO.optString("hysteriaPin"),
                 hysteriaInsecure = cliO.optBoolean("hysteriaInsecure", false),
                 splitTunnelMode = cliO.optString("splitTunnelMode", SplitTunnelMode.EXCLUDE).let {
                     if (it in SplitTunnelMode.VALUES) it else SplitTunnelMode.EXCLUDE

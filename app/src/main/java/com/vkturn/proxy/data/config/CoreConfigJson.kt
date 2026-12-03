@@ -71,6 +71,7 @@ data class CoreConfigJson(
         val server: String,
         val password: String,
         val serverName: String,
+        val pinSHA256: String,
         val insecure: Boolean,
     )
 
@@ -188,6 +189,7 @@ private fun ClientConfig.tunnelJson() = when {
                 server = hysteriaServer.trim(),
                 password = hysteriaPassword,
                 serverName = hysteriaServerName.trim(),
+                pinSHA256 = hysteriaPin.trim().lowercase(),
                 insecure = hysteriaInsecure,
             )
         ),

@@ -570,6 +570,8 @@
     <string name="hysteria_server_label">Server address host:port</string>
     <string name="hysteria_password_label">Password</string>
     <string name="hysteria_server_name_label">SNI (optional)</string>
+    <string name="hysteria_pin_label">Certificate SHA-256 pin</string>
+    <string name="hysteria_pin_desc">pinSHA256 from the server client.json</string>
     <string name="hysteria_insecure_title">Skip certificate check</string>
     <string name="hysteria_insecure_desc">Needed for a self-signed server certificate. Protection against server spoofing is weakened.</string>
     <string name="change_server">Change server</string>

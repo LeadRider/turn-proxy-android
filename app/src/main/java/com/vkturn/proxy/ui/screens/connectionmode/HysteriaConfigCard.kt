@@ -24,6 +24,8 @@ internal fun HysteriaConfigCard(
     onPassword: (String) -> Unit,
     serverName: String,
     onServerName: (String) -> Unit,
+    pin: String,
+    onPin: (String) -> Unit,
     insecure: Boolean,
     onInsecure: (Boolean) -> Unit,
     privacyMode: Boolean,
@@ -52,6 +54,15 @@ internal fun HysteriaConfigCard(
                 value = serverName.redact(privacyMode),
                 onValueChange = { if (!privacyMode) onServerName(it) },
                 label = { Text(stringResource(R.string.hysteria_server_name_label)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                readOnly = privacyMode
+            )
+            OutlinedTextField(
+                value = pin.redact(privacyMode),
+                onValueChange = { if (!privacyMode) onPin(it) },
+                label = { Text(stringResource(R.string.hysteria_pin_label)) },
+                supportingText = { Text(stringResource(R.string.hysteria_pin_desc)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 readOnly = privacyMode
