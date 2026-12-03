@@ -2,14 +2,14 @@
     <!-- Окно видно миллисекунды до setContent — Compose рисует поверх.
          Платформенная тема вместо AppCompat: DayNight собран вручную
          через values-night, appcompat-зависимость не нужна. -->
-    <style name="Base.Theme.FreeTurn" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Base.Theme.VKTurnProxy" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <style name="Theme.FreeTurn" parent="Base.Theme.FreeTurn" />
+    <style name="Theme.VKTurnProxy" parent="Base.Theme.VKTurnProxy" />
 
     <!-- Splash screen theme (Core Splash Screen API) -->
-    <style name="Theme.FreeTurn.Splash" parent="Theme.SplashScreen">
+    <style name="Theme.VKTurnProxy.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#FF415F91</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
-        <item name="postSplashScreenTheme">@style/Theme.FreeTurn</item>
+        <item name="postSplashScreenTheme">@style/Theme.VKTurnProxy</item>
     </style>
 </resources>

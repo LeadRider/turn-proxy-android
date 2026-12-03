@@ -1,0 +1,56 @@
+name: Update core submodule
+
+# Тянет последний коммит ядра (ветка из .gitmodules) и коммитит новый указатель в main.
+# Срабатывает по расписанию, вручную и по repository_dispatch из free-turn-proxy.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  repository_dispatch:
+    types: [core-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-core
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Bump core pointer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          submodules: recursive
+
+      - name: Update core submodule
+        id: bump
+        run: |
+          set -euo pipefail
+          old=$(git -C core rev-parse HEAD)
+          git submodule update --init --remote core
+          new=$(git -C core rev-parse HEAD)
+          echo "old=$old" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          if [ "$old" = "$new" ]; then
+            echo "core уже на последнем коммите ${new:0:7}"
+          else
+            echo "core: ${old:0:7} -> ${new:0:7}"
+          fi
+
+      - name: Commit and push new pointer
+        if: steps.bump.outputs.old != steps.bump.outputs.new
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add core
+          git commit -m "chore(core): bump free-turn-proxy to ${NEW:0:7}" \
+            -m "https://github.com/LeadRider/free-turn-proxy/commit/${NEW}"
+          git push origin HEAD:main
+        env:
+          NEW: ${{ steps.bump.outputs.new }}

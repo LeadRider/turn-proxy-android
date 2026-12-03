@@ -7,9 +7,9 @@
         android:shortcutShortLabel="@string/shortcut_start_short"
         android:shortcutLongLabel="@string/shortcut_start_long">
         <intent
-            android:action="com.freeturn.app.START_PROXY"
-            android:targetPackage="com.freeturn.app.debug"
-            android:targetClass="com.freeturn.app.service.ProxyTrampolineActivity" />
+            android:action="com.vkturn.proxy.START_PROXY"
+            android:targetPackage="com.vkturn.proxy.debug"
+            android:targetClass="com.vkturn.proxy.service.ProxyTrampolineActivity" />
     </shortcut>
     <shortcut
         android:shortcutId="stop_proxy"
@@ -18,8 +18,8 @@
         android:shortcutShortLabel="@string/shortcut_stop_short"
         android:shortcutLongLabel="@string/shortcut_stop_long">
         <intent
-            android:action="com.freeturn.app.STOP_PROXY"
-            android:targetPackage="com.freeturn.app.debug"
-            android:targetClass="com.freeturn.app.service.ProxyTrampolineActivity" />
+            android:action="com.vkturn.proxy.STOP_PROXY"
+            android:targetPackage="com.vkturn.proxy.debug"
+            android:targetClass="com.vkturn.proxy.service.ProxyTrampolineActivity" />
     </shortcut>
 </shortcuts>

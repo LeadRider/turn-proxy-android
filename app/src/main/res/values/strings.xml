@@ -3,7 +3,7 @@
 
     <!-- HomeScreen -->
     <string name="nav_home">Главная</string>
-    <string name="turn_proxy_title" translatable="false">Free Turn</string>
+    <string name="turn_proxy_title" translatable="false">VK Turn Proxy</string>
     <string name="proxy_active">Прокси активен</string>
     <string name="tunnel_active">Туннель активен</string>
     <string name="proxy_connecting">Подключение…</string>
@@ -95,7 +95,7 @@
     <string name="add_server_title">Соединение</string>
     <string name="add_paste_hint">Вставьте ссылку</string>
     <string name="add_paste_button">Вставить</string>
-    <string name="add_paste_not_link">В буфере обмена нет ссылки freeturn://</string>
+    <string name="add_paste_not_link">В буфере обмена нет ссылки vkturn://</string>
     <string name="add_methods_section">Другие способы подключения</string>
     <string name="add_self_hosted_title">Свой сервер</string>
     <string name="add_self_hosted_desc">Самостоятельная настройка подключения к серверу</string>
@@ -132,25 +132,25 @@
     <string name="setup_task_persist">Сохранение конфигурации</string>
     <string name="setup_task_apply">Установка и запуск</string>
     <string name="setup_persist_failed">Сервер настроен, но профиль не сохранён - список серверов повреждён</string>
-    <string name="setup_reinstall">На сервере уже стоит FreeTurn - поля заполнены его настройками.</string>
+    <string name="setup_reinstall">На сервере уже стоит VK Turn Proxy - поля заполнены его настройками.</string>
     <string name="setup_backend_section">Куда идёт трафик</string>
     <string name="setup_backend_label">VPN на сервере</string>
-    <string name="setup_backend_new">FreeTurn WG</string>
+    <string name="setup_backend_new">VK Turn WG</string>
     <string name="setup_backend_external">Мой VPN</string>
     <string name="setup_backend_new_desc">Установщик поставит на сервер WireGuard (интерфейс ft-wg0) и сам выпустит конфиги - для вас и для тех, с кем поделитесь.</string>
-    <string name="setup_backend_external_desc">На сервере уже работает ваш VPN (Amnezia, wg-easy, 3x-ui). FreeTurn только передаёт в него трафик и сам VPN не трогает - клиентские конфиги берите в его панели.</string>
+    <string name="setup_backend_external_desc">На сервере уже работает ваш VPN (Amnezia, wg-easy, 3x-ui). VK Turn Proxy только передаёт в него трафик и сам VPN не трогает - клиентские конфиги берите в его панели.</string>
     <string name="setup_wg_net_label">Подсеть WireGuard</string>
     <string name="setup_wg_net_desc">Адреса клиентов, у сервера - .1. Не должна пересекаться с сетями сервера.</string>
     <string name="setup_wg_net_invalid">Сетевой адрес с префиксом /16-/29, например 10.13.13.0/24</string>
     <string name="setup_connect_label">Адрес VPN</string>
     <string name="setup_connect_placeholder" translatable="false">127.0.0.1:51820</string>
-    <string name="setup_connect_desc">host:port вашего VPN, куда FreeTurn пересылает трафик</string>
+    <string name="setup_connect_desc">host:port вашего VPN, куда VK Turn Proxy пересылает трафик</string>
     <string name="setup_connect_invalid">Нужен формат host:port</string>
     <string name="setup_server_section">Сервер</string>
     <string name="setup_method_docker" translatable="false">Docker</string>
     <string name="setup_method_systemd" translatable="false">systemd</string>
-    <string name="setup_method_docker_desc">FreeTurn в контейнере. Docker поставится сам - первая установка может занять несколько минут.</string>
-    <string name="setup_method_systemd_desc">FreeTurn - системная служба, без Docker.</string>
+    <string name="setup_method_docker_desc">VK Turn Proxy в контейнере. Docker поставится сам - первая установка может занять несколько минут.</string>
+    <string name="setup_method_systemd_desc">VK Turn Proxy - системная служба, без Docker.</string>
     <string name="setup_done_external">Клиентский конфиг VPN возьмите в своей панели и импортируйте в \"Режиме подключения\".</string>
     <string name="setup_retry">Повторить</string>
     <string name="setup_back_to_config">К настройкам</string>
@@ -333,7 +333,7 @@
     <string name="language_en" translatable="false">English</string>
 
     <!-- Notifications -->
-    <string name="notif_proxy_title" translatable="false">FreeTurn</string>
+    <string name="notif_proxy_title" translatable="false">VK Turn Proxy</string>
     <string name="notif_proxy_connecting">Подключение…</string>
     <string name="notif_channel_proxy">Прокси</string>
     <string name="notif_channel_auth">Авторизация VK</string>
@@ -404,10 +404,10 @@
     <!-- Notification & Tile -->
     <string name="notif_proxy_stop_action">Отключить</string>
     <string name="notif_proxy_threads_format">Потоки: %1$d/%2$d</string>
-    <string name="tile_service_label" translatable="false">Free Turn</string>
+    <string name="tile_service_label" translatable="false">VK Turn Proxy</string>
 
     <!-- Виджет домашнего экрана -->
-    <string name="widget_label">FreeTurn - прокси</string>
+    <string name="widget_label">VK Turn Proxy - прокси</string>
     <string name="widget_status_on">Подключено</string>
     <string name="widget_status_connecting">Подключение…</string>
     <string name="widget_status_auth">Вход в VK</string>
@@ -508,19 +508,19 @@
     <string name="server_delete_confirm_desc">Сервер \"%1$s\" и все его настройки будут удалены из приложения.</string>
     <!-- Раздел "Управление" в хабе сервера -->
     <string name="server_management">Управление</string>
-    <string name="server_clean_title">Удалить FreeTurn с сервера</string>
+    <string name="server_clean_title">Удалить VK Turn Proxy с сервера</string>
     <string name="server_clean_subtitle">Удалить с удалённого сервера службу, WireGuard и список пользователей</string>
     <string name="server_delete_app">Удалить сервер из приложения</string>
     <string name="server_delete_app_subtitle">Удаляется только запись в приложении - сервер не изменится</string>
-    <!-- Диалог очистки сервера от FreeTurn -->
-    <string name="server_clean_confirm_title">Удалить FreeTurn с сервера?</string>
-    <string name="server_clean_confirm_desc">С сервера будут удалены все компоненты FreeTurn. Пользователи, с которыми вы поделились доступом, потеряют подключение.</string>
+    <!-- Диалог очистки сервера от VK Turn Proxy -->
+    <string name="server_clean_confirm_title">Удалить VK Turn Proxy с сервера?</string>
+    <string name="server_clean_confirm_desc">С сервера будут удалены все компоненты VK Turn Proxy. Пользователи, с которыми вы поделились доступом, потеряют подключение.</string>
     <string name="server_clean_confirm_btn">Удалить</string>
     <string name="server_delete_retry">Повторить</string>
     <string name="server_delete_cleaning_title">Удаление с сервера</string>
-    <string name="server_delete_cleaning_desc">Удаление компонентов FreeTurn с сервера по SSH…</string>
+    <string name="server_delete_cleaning_desc">Удаление компонентов VK Turn Proxy с сервера по SSH…</string>
     <string name="server_delete_done_title">Сервер очищен</string>
-    <string name="server_delete_done_desc">Компоненты FreeTurn удалены с сервера.</string>
+    <string name="server_delete_done_desc">Компоненты VK Turn Proxy удалены с сервера.</string>
     <string name="server_delete_done_confirm">Готово</string>
     <string name="provider_connection_settings">Настройки подключения</string>
     <string name="provider_connection_settings_desc">Параметры клиента: адрес, потоки, DNS</string>
@@ -562,13 +562,13 @@
     <string name="mode_proxy">Прокси</string>
     <string name="mode_vpn">VPN</string>
     <string name="mode_proxy_desc">Трафик идёт через локальный прокси, без туннеля.</string>
-    <string name="mode_vpn_desc">Весь трафик устройства туннелируется через WireGuard.</string>
+    <string name="mode_vpn_desc">Весь трафик устройства туннелируется через WireGuard или Hysteria2.</string>
     <string name="forward_section">Проброс</string>
     <string name="bond_title">Объединять каналы (bond)</string>
     <string name="bond_desc">Одно TCP-соединение использует несколько каналов. Нужен сервер с поддержкой bond. При обрыве канала Xray потребуется переподключиться.</string>
     <string name="forward_udp_desc">UDP-релей: локальный порт принимает трафик WireGuard/AmneziaWG.</string>
     <string name="forward_tcp_desc">TCP-форвардер: локальный порт слушает Xray или sing-box, свой туннель не поднимается.</string>
-    <string name="forward_tcp_foreign_vpn">Если VPN на устройстве держит другое приложение, исключите FreeTurn из его туннеля - иначе трафик зациклится.</string>
+    <string name="forward_tcp_foreign_vpn">Если VPN на устройстве держит другое приложение, исключите VK Turn Proxy из его туннеля - иначе трафик зациклится.</string>
     <string name="forward_server_match">Сервер должен быть запущен в том же режиме, иначе он отклонит сессию.</string>
 
     <string name="kcp_section">Профиль ARQ</string>
@@ -596,6 +596,22 @@
     <string name="kcp_mtu_invalid">Нужно значение от 300 до 1350</string>
     <string name="load_wg_conf">Загрузить из файла</string>
     <string name="connection_config_section">Конфигурация туннеля</string>
+    <string name="vpn_protocol_section">Протокол туннеля</string>
+    <string name="vpn_protocol_wireguard">WireGuard / AWG</string>
+    <string name="vpn_protocol_hysteria">Hysteria2</string>
+    <string name="protocol_hysteria">Hysteria2</string>
+    <string name="hysteria_server_label">Адрес сервера host:port</string>
+    <string name="hysteria_password_label">Пароль</string>
+    <string name="hysteria_server_name_label">SNI (необязательно)</string>
+    <string name="hysteria_fetch_title">Получить с сервера</string>
+    <string name="hysteria_fetch_desc">Прочитать параметры Hysteria2 по SSH; если его нет на сервере, установить</string>
+    <string name="hysteria_fetch_running">Подключение к серверу…</string>
+    <string name="hysteria_fetch_done">Параметры Hysteria2 получены с сервера</string>
+    <string name="hysteria_fetch_no_data">Сервер не вернул параметры Hysteria2</string>
+    <string name="hysteria_pin_label">Отпечаток сертификата SHA-256</string>
+    <string name="hysteria_pin_desc">client.json с сервера: поле pinSHA256</string>
+    <string name="hysteria_insecure_title">Не проверять сертификат</string>
+    <string name="hysteria_insecure_desc">Нужно для самоподписанного сертификата сервера. Защита от подмены сервера при этом ослабляется.</string>
     <string name="change_server">Сменить сервер</string>
 
     <!-- Приложение -->
@@ -643,9 +659,9 @@
     <!-- О проекте -->
     <string name="settings_about">О проекте</string>
     <string name="settings_about_desc">Версия, описание и ссылки</string>
-    <string name="about_description">Free Turn проксирует WireGuard и Xray-трафик через публичные TURN-сервера. Открытый исходный код и никакой телеметрии: все настройки хранятся только на вашем устройстве.</string>
+    <string name="about_description">VK Turn Proxy проксирует WireGuard и Xray-трафик через публичные TURN-сервера. Открытый исходный код и никакой телеметрии: все настройки хранятся только на вашем устройстве.</string>
     <string name="about_links">Ссылки</string>
-    <string name="v5_setup_notice_title">Переход на FreeTurn 5</string>
+    <string name="v5_setup_notice_title">Переход на VK Turn Proxy 5</string>
     <string name="v5_setup_notice_message">Версия 5 несовместима с прежними настройками: добавленные серверы и профили подключения работать не будут, их придётся настроить с нуля.\n\nЗаново добавьте сервер или импортируйте новую ссылку подключения на вкладке \"Соединение\" (+), затем проверьте параметры VPN и раздельного туннелирования.\n\nЭто сообщение показывается один раз.</string>
     <string name="v5_setup_notice_confirm">Понятно</string>
 </resources>

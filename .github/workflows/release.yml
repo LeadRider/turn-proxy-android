@@ -9,6 +9,8 @@ permissions:
   contents: write
 
 env:
+  # core/ собирается из submodule; Go подтянет toolchain из core/go.mod
+  GOTOOLCHAIN: auto
   JAVA_VERSION: "17"
   # Ядро качается из релизов free-turn-proxy; токен - против anonymous rate limit API
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -19,11 +21,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          # core/ - git submodule с исходниками ядра (см. .gitmodules)
+          submodules: recursive
 
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: android-actions/setup-android@v3
+        with:
+          # Пакет "tools" удалён из SDK-репозитория; без этого action падает.
+          packages: platform-tools
+
+      - name: Install Android SDK 37
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Install NDK, Go and gomobile (core build)
+        run: |
+          sdkmanager "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Build gomobile
+        run: |
+          GOTOOLCHAIN=auto go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20260821190718-4776eadac327
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          GOTOOLCHAIN=auto "$(go env GOPATH)/bin/gomobile" init
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -48,7 +77,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           mkdir -p dist
           for abi in arm64-v8a armeabi-v7a; do
-            cp "app/build/outputs/apk/release/app-${abi}-release.apk" "dist/freeturn-${VERSION}-${abi}.apk"
+            cp "app/build/outputs/apk/release/app-${abi}-release.apk" "dist/vkturn-${VERSION}-${abi}.apk"
           done
 
       - name: Upload assets to GitHub release
@@ -80,7 +109,7 @@ jobs:
                 -e 's|`([^`]+)`|<code>\1</code>|g' \
                 -e 's|^#{1,6}[[:space:]]+(.*)$|<b>\1</b>|' \
                 -e 's|^[-*][[:space:]]+|• |')
-          TEXT=$(printf '🚀 <b>FreeTurn %s</b>\n\n%s\n\n<a href="%s">Релиз на GitHub</a>' "$GITHUB_REF_NAME" "$HTML" "$URL")
+          TEXT=$(printf '🚀 <b>VK Turn Proxy %s</b>\n\n%s\n\n<a href="%s">Релиз на GitHub</a>' "$GITHUB_REF_NAME" "$HTML" "$URL")
           send() {
             curl -fsS -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
               --data-urlencode "chat_id=${CHAT_ID}" \
@@ -90,4 +119,4 @@ jobs:
               -o /dev/null
           }
           # Кривой HTML роняет весь sendMessage - фолбэк plain text, чтобы анонс не пропал
-          send "$TEXT" HTML || send "$(printf '🚀 FreeTurn %s\n\n%s\n\n%s' "$GITHUB_REF_NAME" "$BODY" "$URL")"
+          send "$TEXT" HTML || send "$(printf '🚀 VK Turn Proxy %s\n\n%s\n\n%s' "$GITHUB_REF_NAME" "$BODY" "$URL")"

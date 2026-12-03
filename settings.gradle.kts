@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FreeTurn"
+rootProject.name = "VKTurnProxy"
 include(":app")

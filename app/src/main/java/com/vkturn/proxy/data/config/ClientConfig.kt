@@ -1,0 +1,63 @@
+package com.vkturn.proxy.data.config
+
+data class ClientConfig(
+    val serverAddress: String = "",
+    val callLink: String = "",
+    val provider: String = Provider.RELAY,
+    val threads: Int = DEFAULT_THREADS,
+    val streamsPerCred: Int = DEFAULT_STREAMS_PER_CRED,
+    val useUdp: Boolean = false,
+    val bond: Boolean = false,
+    val localPort: String = DEFAULT_LOCAL_PORT,
+    val debugMode: Boolean = false,
+    val useCarrierDns: Boolean = true,
+    val dnsMode: String = DnsMode.AUTO,
+    val customDns: String = "",
+    val syncServerSwitches: Boolean = true,
+    val magicSwitch: Boolean = false,
+    val magicTurn: String = "",
+    val tunnelTransport: String = TunnelTransport.NONE,
+    val wireGuardConfig: String = "",
+    val wireGuardTunnelName: String = TunnelTransport.DEFAULT_TUNNEL_NAME,
+    /** Hysteria2: адрес host:port сервера, пароль и необязательный SNI. */
+    val hysteriaServer: String = "",
+    val hysteriaPassword: String = "",
+    val hysteriaServerName: String = "",
+    /** SHA-256 отпечаток DER-сертификата сервера (hex). Пусто - обычная проверка цепочки. */
+    val hysteriaPin: String = "",
+    /** Принимать сертификат сервера без проверки (самоподписанный). */
+    val hysteriaInsecure: Boolean = false,
+    val splitTunnelMode: String = SplitTunnelMode.EXCLUDE,
+    /**
+     * Package-имена для include/exclude (разделители: запятая/пробел/перенос строки).
+     * Пустой в exclude-режиме = дефолтный список рос-сервисов (см. [splitTunnelSelection]).
+     */
+    val splitTunnelApps: String = "",
+    /** true - правила берутся из общего набора (AppPreferences.splitSharedFlow). */
+    val splitTunnelShared: Boolean = false,
+    val logsEnabled: Boolean = true,
+    val clientId: String = ""
+) {
+    val wireGuardActive: Boolean
+        get() = tunnelTransport == TunnelTransport.WIREGUARD && wireGuardConfig.isNotBlank()
+
+    val hysteriaActive: Boolean
+        get() = tunnelTransport == TunnelTransport.HYSTERIA && hysteriaServer.isNotBlank() &&
+            hysteriaPassword.isNotBlank()
+
+    /** Любой встроенный туннель: поднимает VpnService и ядро в tunnel-режиме. */
+    val tunnelActive: Boolean
+        get() = wireGuardActive || hysteriaActive
+
+    companion object {
+        const val DEFAULT_LOCAL_PORT = "127.0.0.1:9000"
+        const val DEFAULT_THREADS = 12
+        // Без реле нет лимитов на аллокацию: второй поток только делит очередь и добавляет handshake.
+        const val DIRECT_THREADS = 1
+        const val DEFAULT_STREAMS_PER_CRED = 12
+        // Не настройка, а константа транспорта: WG идёт поверх TURN (STUN-обёртка +
+        // UDP + IP), дефолтные 1420 фрагментируются. 1280 - минимум IPv6, живёт везде.
+        // Серверная сторона держит то же значение (install.sh, WG_MTU).
+        const val WG_MTU = 1280
+    }
+}

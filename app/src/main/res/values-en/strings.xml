@@ -91,7 +91,7 @@
     <string name="add_server_title">Connection</string>
     <string name="add_paste_hint">Paste a link</string>
     <string name="add_paste_button">Paste</string>
-    <string name="add_paste_not_link">No freeturn:// link in the clipboard</string>
+    <string name="add_paste_not_link">No vkturn:// link in the clipboard</string>
     <string name="add_methods_section">Other ways to connect</string>
     <string name="add_self_hosted_title">Own server</string>
     <string name="add_self_hosted_desc">Set up the server connection yourself</string>
@@ -127,22 +127,22 @@
     <string name="setup_task_persist">Saving configuration</string>
     <string name="setup_task_apply">Installing and starting</string>
     <string name="setup_persist_failed">The server is set up, but the profile was not saved - the server list is corrupted</string>
-    <string name="setup_reinstall">FreeTurn is already installed on the server - fields are filled with its settings.</string>
+    <string name="setup_reinstall">VK Turn Proxy is already installed on the server - fields are filled with its settings.</string>
     <string name="setup_backend_section">Where traffic goes</string>
     <string name="setup_backend_label">VPN on the server</string>
-    <string name="setup_backend_new">FreeTurn WG</string>
+    <string name="setup_backend_new">VK Turn WG</string>
     <string name="setup_backend_external">My VPN</string>
     <string name="setup_backend_new_desc">The installer will set up WireGuard on the server (interface ft-wg0) and issue configs itself - for you and for the people you share with.</string>
-    <string name="setup_backend_external_desc">Your VPN is already running on the server (Amnezia, wg-easy, 3x-ui). FreeTurn only forwards traffic into it and does not touch the VPN itself - take client configs from its panel.</string>
+    <string name="setup_backend_external_desc">Your VPN is already running on the server (Amnezia, wg-easy, 3x-ui). VK Turn Proxy only forwards traffic into it and does not touch the VPN itself - take client configs from its panel.</string>
     <string name="setup_wg_net_label">WireGuard subnet</string>
     <string name="setup_wg_net_desc">Client addresses, the server gets .1. Must not overlap with the server networks.</string>
     <string name="setup_wg_net_invalid">A network address with a /16-/29 prefix, e.g. 10.13.13.0/24</string>
     <string name="setup_connect_label">VPN address</string>
-    <string name="setup_connect_desc">host:port of your VPN that FreeTurn forwards traffic to</string>
+    <string name="setup_connect_desc">host:port of your VPN that VK Turn Proxy forwards traffic to</string>
     <string name="setup_connect_invalid">Expected format host:port</string>
     <string name="setup_server_section">Server</string>
-    <string name="setup_method_docker_desc">FreeTurn in a container. Docker will be installed automatically - the first installation may take a few minutes.</string>
-    <string name="setup_method_systemd_desc">FreeTurn as a system service, without Docker.</string>
+    <string name="setup_method_docker_desc">VK Turn Proxy in a container. Docker will be installed automatically - the first installation may take a few minutes.</string>
+    <string name="setup_method_systemd_desc">VK Turn Proxy as a system service, without Docker.</string>
     <string name="setup_done_external">Take the VPN client config from your panel and import it in \"Connection mode\".</string>
     <string name="setup_retry">Retry</string>
     <string name="setup_back_to_config">Back to settings</string>
@@ -377,7 +377,7 @@
     <string name="notif_proxy_threads_format">Threads: %1$d/%2$d</string>
 
     <!-- Виджет домашнего экрана -->
-    <string name="widget_label">FreeTurn - proxy</string>
+    <string name="widget_label">VK Turn Proxy - proxy</string>
     <string name="widget_status_on">Connected</string>
     <string name="widget_status_connecting">Connecting…</string>
     <string name="widget_status_auth">VK sign-in</string>
@@ -477,19 +477,19 @@
     <string name="server_delete_confirm_desc">Server \"%1$s\" and all its settings will be removed from the app.</string>
     <!-- Раздел "Управление" в хабе сервера -->
     <string name="server_management">Management</string>
-    <string name="server_clean_title">Remove FreeTurn from server</string>
+    <string name="server_clean_title">Remove VK Turn Proxy from server</string>
     <string name="server_clean_subtitle">Remove the service, WireGuard and user list from the remote server</string>
     <string name="server_delete_app">Remove server from app</string>
     <string name="server_delete_app_subtitle">Only the app entry is removed - the server is not changed</string>
-    <!-- Диалог очистки сервера от FreeTurn -->
-    <string name="server_clean_confirm_title">Remove FreeTurn from server?</string>
-    <string name="server_clean_confirm_desc">All FreeTurn components will be removed from the server. Users you shared access with will lose their connection.</string>
+    <!-- Диалог очистки сервера от VK Turn Proxy -->
+    <string name="server_clean_confirm_title">Remove VK Turn Proxy from server?</string>
+    <string name="server_clean_confirm_desc">All VK Turn Proxy components will be removed from the server. Users you shared access with will lose their connection.</string>
     <string name="server_clean_confirm_btn">Remove</string>
     <string name="server_delete_retry">Retry</string>
     <string name="server_delete_cleaning_title">Removing from server</string>
-    <string name="server_delete_cleaning_desc">Removing FreeTurn components from the server over SSH…</string>
+    <string name="server_delete_cleaning_desc">Removing VK Turn Proxy components from the server over SSH…</string>
     <string name="server_delete_done_title">Server cleaned</string>
-    <string name="server_delete_done_desc">FreeTurn components have been removed from the server.</string>
+    <string name="server_delete_done_desc">VK Turn Proxy components have been removed from the server.</string>
     <string name="server_delete_done_confirm">Done</string>
     <string name="provider_connection_settings">Connection settings</string>
     <string name="provider_connection_settings_desc">Client parameters: address, threads, DNS</string>
@@ -530,13 +530,13 @@
     <string name="mode_proxy">Proxy</string>
     <string name="mode_vpn">VPN</string>
     <string name="mode_proxy_desc">Traffic goes through a local proxy, without a tunnel.</string>
-    <string name="mode_vpn_desc">All device traffic is tunneled through WireGuard.</string>
+    <string name="mode_vpn_desc">All device traffic is tunneled through WireGuard or Hysteria2.</string>
     <string name="forward_section">Forwarding</string>
     <string name="bond_title">Combine channels (bond)</string>
     <string name="bond_desc">Use several channels for one TCP connection. Requires a server with bond support. If a channel fails, Xray will need to reconnect.</string>
     <string name="forward_udp_desc">UDP relay: the local port accepts WireGuard/AmneziaWG traffic.</string>
     <string name="forward_tcp_desc">TCP forwarder: the local port is used by Xray or sing-box, no own tunnel is brought up.</string>
-    <string name="forward_tcp_foreign_vpn">If another app holds the VPN on the device, exclude FreeTurn from its tunnel - otherwise traffic will loop.</string>
+    <string name="forward_tcp_foreign_vpn">If another app holds the VPN on the device, exclude VK Turn Proxy from its tunnel - otherwise traffic will loop.</string>
     <string name="forward_server_match">The server must run in the same mode, otherwise it will reject the session.</string>
 
     <string name="kcp_section">ARQ profile</string>
@@ -564,6 +564,22 @@
     <string name="kcp_mtu_invalid">Must be between 300 and 1350</string>
     <string name="load_wg_conf">Load from file</string>
     <string name="connection_config_section">Tunnel configuration</string>
+    <string name="vpn_protocol_section">Tunnel protocol</string>
+    <string name="vpn_protocol_wireguard">WireGuard / AWG</string>
+    <string name="vpn_protocol_hysteria">Hysteria2</string>
+    <string name="protocol_hysteria">Hysteria2</string>
+    <string name="hysteria_server_label">Server address host:port</string>
+    <string name="hysteria_password_label">Password</string>
+    <string name="hysteria_server_name_label">SNI (optional)</string>
+    <string name="hysteria_fetch_title">Fetch from server</string>
+    <string name="hysteria_fetch_desc">Read Hysteria2 settings over SSH; install it if the server does not have it</string>
+    <string name="hysteria_fetch_running">Connecting to server…</string>
+    <string name="hysteria_fetch_done">Hysteria2 settings fetched from the server</string>
+    <string name="hysteria_fetch_no_data">The server returned no Hysteria2 settings</string>
+    <string name="hysteria_pin_label">Certificate SHA-256 pin</string>
+    <string name="hysteria_pin_desc">pinSHA256 from the server client.json</string>
+    <string name="hysteria_insecure_title">Skip certificate check</string>
+    <string name="hysteria_insecure_desc">Needed for a self-signed server certificate. Protection against server spoofing is weakened.</string>
     <string name="change_server">Change server</string>
 
     <!-- Приложение -->
@@ -611,9 +627,9 @@
     <!-- О проекте -->
     <string name="settings_about">About</string>
     <string name="settings_about_desc">Version, description and links</string>
-    <string name="about_description">Free Turn proxies WireGuard and Xray traffic through public TURN servers. Open source and no telemetry: all settings are stored only on your device.</string>
+    <string name="about_description">VK Turn Proxy proxies WireGuard and Xray traffic through public TURN servers. Open source and no telemetry: all settings are stored only on your device.</string>
     <string name="about_links">Links</string>
-    <string name="v5_setup_notice_title">Upgrading to FreeTurn 5</string>
+    <string name="v5_setup_notice_title">Upgrading to VK Turn Proxy 5</string>
     <string name="v5_setup_notice_message">Version 5 is not compatible with your previous setup: the servers and connection profiles you added will not work and have to be set up from scratch.\n\nAdd your server again or import a new connection link in the Connection (+) tab, then review your VPN and split tunneling settings.\n\nThis message is shown once.</string>
     <string name="v5_setup_notice_confirm">Got it</string>
 </resources>

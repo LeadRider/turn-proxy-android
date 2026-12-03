@@ -29,3 +29,9 @@ keystore.properties
 .claude/
 CLAUDE.md
 AGENTS.md
+
+# Local build/test logs
+/*.log
+
+# Kotlin build session cache
+.kotlin/

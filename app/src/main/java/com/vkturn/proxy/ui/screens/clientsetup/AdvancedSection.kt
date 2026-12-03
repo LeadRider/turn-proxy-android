@@ -1,0 +1,76 @@
+package com.vkturn.proxy.ui.screens.clientsetup
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.vkturn.proxy.R
+import com.vkturn.proxy.ui.components.ChoiceOption
+import com.vkturn.proxy.ui.components.ConnectedChoiceRow
+import com.vkturn.proxy.ui.components.SectionLabel
+import com.vkturn.proxy.ui.components.SettingsCard
+import com.vkturn.proxy.ui.components.SettingsControlLabel
+import com.vkturn.proxy.ui.components.SettingsFieldSlot
+import com.vkturn.proxy.ui.components.SettingsRowDivider
+import com.vkturn.proxy.ui.components.SettingsSwitchRow
+import com.vkturn.proxy.ui.util.redact
+
+/**
+ * "Дополнительно": транспорт TURN (tcp/udp, ортогонален режиму туннеля) и альтернативный TURN-узел.
+ */
+@Composable
+internal fun AdvancedSection(
+    useUdp: Boolean,
+    onUseUdp: (Boolean) -> Unit,
+    magicSwitch: Boolean,
+    onMagicSwitch: (Boolean) -> Unit,
+    magicTurn: String,
+    onMagicTurn: (String) -> Unit,
+    privacyMode: Boolean
+) {
+    SectionLabel(stringResource(R.string.client_section_advanced))
+    // TURN-транспорт (-transport tcp|udp) ортогонален режиму туннеля.
+    SettingsCard {
+        SettingsFieldSlot {
+            SettingsControlLabel(
+                title = stringResource(R.string.transport_protocol),
+                desc = stringResource(R.string.transport_protocol_desc)
+            )
+            ConnectedChoiceRow(
+                options = listOf(
+                    ChoiceOption(false, stringResource(R.string.tcp)),
+                    ChoiceOption(true, stringResource(R.string.udp))
+                ),
+                selected = useUdp,
+                onSelect = onUseUdp
+            )
+        }
+    }
+
+    // Альтернативный TURN-узел - свитч + адрес (раскрывается при включении).
+    SettingsCard {
+        SettingsSwitchRow(
+            title = stringResource(R.string.magic_switch),
+            subtitle = stringResource(R.string.magic_switch_desc),
+            checked = magicSwitch,
+            onCheckedChange = onMagicSwitch
+        )
+        if (magicSwitch) {
+            SettingsRowDivider()
+            SettingsFieldSlot {
+                OutlinedTextField(
+                    value = magicTurn.redact(privacyMode),
+                    onValueChange = { if (!privacyMode) onMagicTurn(it) },
+                    label = { Text(stringResource(R.string.magic_switch_address_label)) },
+                    placeholder = { Text(stringResource(R.string.magic_switch_address_placeholder)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    readOnly = privacyMode,
+                    supportingText = { Text(stringResource(R.string.magic_switch_address_support)) }
+                )
+            }
+        }
+    }
+}
