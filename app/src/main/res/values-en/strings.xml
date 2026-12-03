@@ -341,6 +341,10 @@
     <string name="vk_auth_title">VK sign-in</string>
     <string name="vk_auth_subtitle">Sign in to your account</string>
     <string name="vk_auth_verifying">Verifying session…</string>
+    <string name="vk_auth_token_phase">Getting token…</string>
+    <string name="vk_auth_token_failed">Could not get a VK token. Try again.</string>
+    <string name="vk_auth_token_limited">VK returned a short-lived token. Try again.</string>
+    <string name="vk_auth_timeout">Sign-in timed out. Try again.</string>
     <string name="vk_auth_close">Close</string>
     <string name="vk_auth_reload">Reload page</string>
     <string name="vk_auth_done">Verify</string>

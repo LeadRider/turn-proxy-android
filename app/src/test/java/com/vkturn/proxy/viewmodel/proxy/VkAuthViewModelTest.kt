@@ -95,6 +95,59 @@ class VkAuthViewModelTest {
     }
 
     @Test
+    fun automaticTokenLoginSavesSessionAndStartsProxy() = runTest(testDispatcher) {
+        val profile = VkAccountProfile(displayName = "Пётр", screenName = "petr", userId = 20L)
+        verifier.nextResult = VkVerifyResult.Verified(
+            cookies = "remixsid=valid_session_987654",
+            userAgent = "UA/2.0",
+            profile = profile,
+        )
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        vm.openWebLogin(startProxyOnSuccess = true)
+        vm.submitLogin(
+            token = "vk1.a.permanent_token",
+            userId = 20L,
+            expiresIn = 0L,
+            cookies = "remixsid=valid_session_987654",
+            userAgent = "UA/2.0",
+        )
+        advanceUntilIdle()
+
+        val state = vm.state.value
+        assertTrue(state.sessionActive)
+        assertEquals(profile, state.profile)
+        assertFalse(state.webViewOpen)
+        assertFalse(state.busy)
+        assertNull(state.authError)
+        assertEquals(1, session.setSessionCount)
+        assertEquals("remixsid=valid_session_987654", session.storedCookies)
+        assertEquals(Unit, vm.startAfterAuth.first())
+    }
+
+    @Test
+    fun shortLivedTokenIsRejectedWithoutSavingSession() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        vm.openWebLogin()
+        vm.submitLogin(
+            token = "vk1.a.short_lived",
+            userId = 20L,
+            expiresIn = 86_400L,
+            cookies = "remixsid=valid_session_987654",
+            userAgent = "UA/2.0",
+        )
+        advanceUntilIdle()
+
+        assertEquals(VkAuthError.NotAuthorized, vm.state.value.authError)
+        assertFalse(vm.state.value.sessionActive)
+        assertEquals(0, session.setSessionCount)
+        assertTrue(vm.state.value.webViewOpen)
+    }
+
+    @Test
     fun corePromptOpensWebViewAndCancelsOnDismiss() = runTest(testDispatcher) {
         profiles.flow.value = VkAccountProfile(displayName = "Old", userId = 1L)
         val vm = createViewModel()
@@ -238,6 +291,14 @@ class VkAuthViewModelTest {
 
         override suspend fun verify(
             rawInput: String,
+            userAgent: String,
+            preferPhysicalNetwork: Boolean,
+        ): VkVerifyResult = deferredResult?.await() ?: nextResult
+
+        override suspend fun verifyToken(
+            token: String,
+            userId: Long,
+            cookies: String,
             userAgent: String,
             preferPhysicalNetwork: Boolean,
         ): VkVerifyResult = deferredResult?.await() ?: nextResult

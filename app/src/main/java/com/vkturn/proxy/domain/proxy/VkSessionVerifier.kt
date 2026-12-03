@@ -39,6 +39,18 @@ interface VkVerifier {
         preferPhysicalNetwork: Boolean = false,
     ): VkVerifyResult
 
+    /**
+     * Проверяет уже полученный OAuth access token и подгружает профиль.
+     * Куки передаются отдельно: ядро по-прежнему работает с веб-сессией.
+     */
+    suspend fun verifyToken(
+        token: String,
+        userId: Long,
+        cookies: String,
+        userAgent: String,
+        preferPhysicalNetwork: Boolean = false,
+    ): VkVerifyResult
+
     suspend fun clearCachedAvatar()
 }
 
@@ -110,6 +122,63 @@ class VkSessionVerifier internal constructor(
             cookies = mergedCookies,
             userAgent = effectiveUa,
             profile = profile,
+        )
+    }
+
+    override suspend fun verifyToken(
+        token: String,
+        userId: Long,
+        cookies: String,
+        userAgent: String,
+        preferPhysicalNetwork: Boolean,
+    ): VkVerifyResult = withContext(Dispatchers.IO) {
+        if (token.isBlank()) return@withContext VkVerifyResult.Rejected
+        val (normalizedCookies, effectiveUa) = parseSessionInput(cookies, userAgent)
+            ?: return@withContext VkVerifyResult.Rejected
+
+        val ua = effectiveUa.ifBlank { DEFAULT_MOBILE_UA }
+        val network = if (preferPhysicalNetwork) physicalNetworkProvider() else null
+
+        // Для OAuth-токена проверка должна быть строгой: синтетический профиль
+        // по user_id скрыл бы недействительный токен.
+        val resp = try {
+            postForm(
+                rawUrl = usersGetUrl,
+                body = "access_token=${URLEncoder.encode(token, Charsets.UTF_8.name())}" +
+                    "&fields=screen_name,photo_200,photo_100,has_photo",
+                cookies = "",
+                userAgent = ua,
+                network = network,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return@withContext VkVerifyResult.NetworkError(e.message ?: "network error")
+        }
+
+        val apiError = runCatching { JSONObject(resp.body).optJSONObject("error") }.getOrNull()
+        if (apiError != null) {
+            val code = apiError.optInt("error_code", 0)
+            return@withContext if (code == 5 || resp.code == 401 || resp.code == 403) {
+                VkVerifyResult.Rejected
+            } else {
+                VkVerifyResult.NetworkError(apiError.optString("error_msg", "users.get error"))
+            }
+        }
+
+        val profile = parseUsersGetResponse(resp.body, userId)
+            ?: return@withContext VkVerifyResult.NetworkError("users.get returned no profile")
+        val avatarUrl = parseUsersGetAvatarUrl(resp.body)
+        val avatarPath = if (avatarUrl.isNotEmpty()) {
+            downloadAndCacheAvatar(avatarUrl, profile.userId, ua, network).orEmpty()
+        } else {
+            clearCachedAvatarFiles()
+            ""
+        }
+        VkVerifyResult.Verified(
+            cookies = normalizedCookies,
+            userAgent = effectiveUa,
+            profile = profile.copy(avatarPath = avatarPath),
         )
     }
 

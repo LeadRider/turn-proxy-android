@@ -342,39 +342,7 @@ class VkAuthViewModel internal constructor(
                 it.tunnelUp && (it.authRequired || it.phase == ProxyPhase.AuthRequired)
             }
             when (val res = verifier.verify(cookies, userAgent, preferPhysicalNetwork = preferPhysical)) {
-                is VkVerifyResult.Verified -> {
-                    val saved = session.setVkSession(res.cookies, res.userAgent)
-                    if (saved.isSuccess) {
-                        lastProfileSyncAt = elapsedRealtimeMs()
-                        profiles.setProfile(res.profile)
-                        haptics.perform(HapticEvent.SUCCESS)
-                        val shouldStart = _state.value.startProxyOnSuccess
-                        _state.update {
-                            it.copy(
-                                sessionActive = true,
-                                profile = res.profile,
-                                sheetOpen = false,
-                                webViewOpen = false,
-                                manualDialogOpen = false,
-                                fromCorePrompt = false,
-                                startProxyOnSuccess = false,
-                                busy = false,
-                                authError = null,
-                            )
-                        }
-                        if (shouldStart && !store.status.value.busy) {
-                            _startAfterAuth.trySend(Unit)
-                        }
-                    } else {
-                        if (manual) haptics.perform(HapticEvent.ERROR)
-                        _state.update {
-                            it.copy(
-                                busy = false,
-                                authError = if (manual) VkAuthError.InvalidFormat else null,
-                            )
-                        }
-                    }
-                }
+                is VkVerifyResult.Verified -> applyVerified(res, showError = manual)
                 VkVerifyResult.Rejected -> {
                     if (manual) haptics.perform(HapticEvent.ERROR)
                     _state.update {
@@ -393,6 +361,96 @@ class VkAuthViewModel internal constructor(
                         )
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Завершает вход после автоматического получения постоянного OAuth access token
+     * (метод «Авто ВК» из `csqtt`). Токен подтверждает вход и даёт профиль,
+     * а в ядро по-прежнему передаётся веб-сессия VK.
+     */
+    fun submitLogin(
+        token: String,
+        userId: Long,
+        expiresIn: Long,
+        cookies: String,
+        userAgent: String = "",
+    ) {
+        if (_state.value.busy) return
+        if (token.isBlank() || cookies.isBlank() || expiresIn > 0L) {
+            haptics.perform(HapticEvent.ERROR)
+            _state.update { it.copy(authError = VkAuthError.NotAuthorized) }
+            return
+        }
+
+        syncJob?.cancel()
+        syncJob = null
+        _state.update { it.copy(busy = true, authError = null) }
+        verifyJob?.cancel()
+        verifyJob = viewModelScope.launch {
+            val preferPhysical = store.status.value.let {
+                it.tunnelUp && (it.authRequired || it.phase == ProxyPhase.AuthRequired)
+            }
+            when (
+                val res = verifier.verifyToken(
+                    token = token,
+                    userId = userId,
+                    cookies = cookies,
+                    userAgent = userAgent,
+                    preferPhysicalNetwork = preferPhysical,
+                )
+            ) {
+                is VkVerifyResult.Verified -> applyVerified(res, showError = true)
+                VkVerifyResult.Rejected -> {
+                    haptics.perform(HapticEvent.ERROR)
+                    _state.update {
+                        it.copy(busy = false, authError = VkAuthError.NotAuthorized)
+                    }
+                }
+                is VkVerifyResult.NetworkError -> {
+                    haptics.perform(HapticEvent.ERROR)
+                    _state.update {
+                        it.copy(busy = false, authError = VkAuthError.Network)
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun applyVerified(
+        res: VkVerifyResult.Verified,
+        showError: Boolean,
+    ) {
+        val saved = session.setVkSession(res.cookies, res.userAgent)
+        if (saved.isSuccess) {
+            lastProfileSyncAt = elapsedRealtimeMs()
+            profiles.setProfile(res.profile)
+            haptics.perform(HapticEvent.SUCCESS)
+            val shouldStart = _state.value.startProxyOnSuccess
+            _state.update {
+                it.copy(
+                    sessionActive = true,
+                    profile = res.profile,
+                    sheetOpen = false,
+                    webViewOpen = false,
+                    manualDialogOpen = false,
+                    fromCorePrompt = false,
+                    startProxyOnSuccess = false,
+                    busy = false,
+                    authError = null,
+                )
+            }
+            if (shouldStart && !store.status.value.busy) {
+                _startAfterAuth.trySend(Unit)
+            }
+        } else {
+            if (showError) haptics.perform(HapticEvent.ERROR)
+            _state.update {
+                it.copy(
+                    busy = false,
+                    authError = if (showError) VkAuthError.InvalidFormat else null,
+                )
             }
         }
     }

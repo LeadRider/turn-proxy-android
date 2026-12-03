@@ -195,6 +195,9 @@ fun AppNavigation(
                 authError = vkAuth.authError,
                 bindPhysicalNetwork = status.tunnelUp &&
                     (status.authRequired || status.phase == ProxyPhase.AuthRequired),
+                onTokenCaptured = { token, userId, expiresIn, cookies, userAgent ->
+                    vkAuthViewModel.submitLogin(token, userId, expiresIn, cookies, userAgent)
+                },
                 onCookiesCaptured = vkAuthViewModel::submitSession,
                 onOpenManualCookies = vkAuthViewModel::openManualCookies,
                 onDismiss = vkAuthViewModel::dismissWebLogin

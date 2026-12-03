@@ -170,6 +170,118 @@ class VkSessionVerifierTest {
     }
 
     @Test
+    fun verifyTokenUsesAccessTokenAndReturnsCookiesAndProfile() = runTest {
+        val requestBody = java.util.concurrent.atomic.AtomicReference("")
+        val cookieHeader = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/users.get") { exchange ->
+            requestBody.set(exchange.requestBody.readBytes().toString(Charsets.UTF_8))
+            cookieHeader.set(exchange.requestHeaders.getFirst("Cookie"))
+            val resp =
+                """{"response":[{"id":77,"first_name":"Мария","last_name":"Сидорова","screen_name":"maria","has_photo":0}]}"""
+            val bytes = resp.toByteArray(Charsets.UTF_8)
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val baseUrl = "http://127.0.0.1:${server.address.port}"
+            val verifier = VkSessionVerifier(
+                filesDir = tempFolder.root,
+                physicalNetworkProvider = { null },
+                webTokenUrl = "$baseUrl/web_token",
+                usersGetUrl = "$baseUrl/users.get",
+            )
+            val result = verifier.verifyToken(
+                token = "vk1.a.token",
+                userId = 77L,
+                cookies = "remixlang=0; remixsid=session_token_123456",
+                userAgent = "TokenUA/1.0",
+            )
+            assertTrue("expected Verified, got $result", result is VkVerifyResult.Verified)
+            val verified = result as VkVerifyResult.Verified
+            assertEquals("remixlang=0; remixsid=session_token_123456", verified.cookies)
+            assertEquals("TokenUA/1.0", verified.userAgent)
+            assertEquals(
+                VkAccountProfile(displayName = "Мария Сидорова", screenName = "maria", userId = 77L),
+                verified.profile,
+            )
+            assertTrue(requestBody.get().contains("access_token=vk1.a.token"))
+            assertNull(cookieHeader.get())
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun verifyTokenRejectsBlankTokenWithoutNetworkCall() = runTest {
+        val verifier = VkSessionVerifier(
+            filesDir = tempFolder.root,
+            physicalNetworkProvider = { null },
+            webTokenUrl = "http://127.0.0.1:1/web_token",
+            usersGetUrl = "http://127.0.0.1:1/users.get",
+        )
+        val result = verifier.verifyToken(
+            token = "",
+            userId = 1L,
+            cookies = "remixsid=session_token_123456",
+            userAgent = "",
+        )
+        assertEquals(VkVerifyResult.Rejected, result)
+    }
+
+    @Test
+    fun verifyTokenRejectsWhenUsersGetReportsInvalidToken() = runTest {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/users.get") { exchange ->
+            val resp =
+                """{"error":{"error_code":5,"error_msg":"User authorization failed: invalid access_token."}}"""
+            val bytes = resp.toByteArray(Charsets.UTF_8)
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val baseUrl = "http://127.0.0.1:${server.address.port}"
+            val verifier = VkSessionVerifier(
+                filesDir = tempFolder.root,
+                physicalNetworkProvider = { null },
+                webTokenUrl = "$baseUrl/web_token",
+                usersGetUrl = "$baseUrl/users.get",
+            )
+            val result = verifier.verifyToken(
+                token = "vk1.a.invalid",
+                userId = 77L,
+                cookies = "remixsid=session_token_123456",
+                userAgent = "TokenUA/1.0",
+            )
+            assertEquals(VkVerifyResult.Rejected, result)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun verifyTokenReturnsNetworkErrorWhenUsersGetUnreachable() = runTest {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val unusedPort = server.address.port
+        server.stop(0)
+        val verifier = VkSessionVerifier(
+            filesDir = tempFolder.root,
+            physicalNetworkProvider = { null },
+            webTokenUrl = "http://127.0.0.1:$unusedPort/web_token",
+            usersGetUrl = "http://127.0.0.1:$unusedPort/users.get",
+        )
+        val result = verifier.verifyToken(
+            token = "vk1.a.token",
+            userId = 77L,
+            cookies = "remixsid=session_token_123456",
+            userAgent = "TokenUA/1.0",
+        )
+        assertTrue("expected NetworkError, got $result", result is VkVerifyResult.NetworkError)
+    }
+
+    @Test
     fun verifyReturnsRejectedWhenWebTokenRejectsCookies() = runTest {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/web_token") { exchange ->

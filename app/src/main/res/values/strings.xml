@@ -369,6 +369,10 @@
     <string name="vk_auth_title">Вход в VK</string>
     <string name="vk_auth_subtitle">Войдите в свой аккаунт</string>
     <string name="vk_auth_verifying">Проверка сессии…</string>
+    <string name="vk_auth_token_phase">Получение токена…</string>
+    <string name="vk_auth_token_failed">Не удалось получить токен VK. Попробуйте ещё раз.</string>
+    <string name="vk_auth_token_limited">VK выдал токен с ограниченным сроком действия. Попробуйте ещё раз.</string>
+    <string name="vk_auth_timeout">Истекло время ожидания входа. Попробуйте ещё раз.</string>
     <string name="vk_auth_close">Закрыть</string>
     <string name="vk_auth_reload">Обновить страницу</string>
     <string name="vk_auth_done">Проверить</string>

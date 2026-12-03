@@ -68,7 +68,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.vkturn.proxy.R
 import com.vkturn.proxy.domain.proxy.findPhysicalNetwork
-import com.vkturn.proxy.domain.proxy.hasAuthorizedVkCookie
 import com.vkturn.proxy.ui.components.BusyProgressIndicator
 import com.vkturn.proxy.ui.components.InlineErrorCard
 import com.vkturn.proxy.ui.theme.Spacing
@@ -78,8 +77,9 @@ import com.vkturn.proxy.viewmodel.proxy.VkAuthError
 /**
  * Полноэкранный M3 диалог входа в учётную запись VK через встроенный WebView.
  *
- * После появления `remixsid` автоматически проверяет сессию через `login.vk.ru/?act=web_token`,
- * получает имя профиля и только после успешной верификации закрывает окно.
+ * После появления `remixsid` автоматически получает постоянный access token
+ * (OAuth implicit flow, как в `csqtt`), проверяет профиль и закрывает окно.
+ * Куки сессии сохраняются для ядра, поэтому существующий relay-флоу не меняется.
  */
 @Composable
 fun VkAuthWebViewDialog(
@@ -87,6 +87,13 @@ fun VkAuthWebViewDialog(
     submitting: Boolean,
     authError: VkAuthError?,
     bindPhysicalNetwork: Boolean,
+    onTokenCaptured: (
+        token: String,
+        userId: Long,
+        expiresIn: Long,
+        cookies: String,
+        userAgent: String,
+    ) -> Unit,
     onCookiesCaptured: (cookies: String, userAgent: String, manual: Boolean) -> Unit,
     onOpenManualCookies: () -> Unit,
     onDismiss: () -> Unit,
@@ -97,10 +104,31 @@ fun VkAuthWebViewDialog(
     var hasSessionCookie by remember { mutableStateOf(false) }
     var pageLoadFailed by remember { mutableStateOf(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    var lastAutoTriedCookies by remember { mutableStateOf("") }
+    var phase by remember { mutableStateOf(VkLoginPhase.LOGIN) }
+    var loginError by remember { mutableStateOf<VkLoginError?>(null) }
 
-    val latestSubmitting by rememberUpdatedState(submitting)
     val latestOnCaptured by rememberUpdatedState(onCookiesCaptured)
+    val latestOnToken by rememberUpdatedState(onTokenCaptured)
+    val session = remember {
+        VkLoginSession(
+            onPhaseChange = { phase = it },
+            onSessionCookie = { hasSessionCookie = it },
+            onToken = { result ->
+                latestOnToken(
+                    result.payload.token,
+                    result.payload.userId,
+                    result.payload.expiresIn,
+                    result.cookies,
+                    result.userAgent,
+                )
+            },
+            onError = { loginError = it },
+        )
+    }
+
+    DisposableEffect(session) {
+        onDispose { session.stop() }
+    }
 
     // Пока туннель ждёт авторизации (auth_required), трафик самого приложения уходил бы
     // в пустой tun. Привязываем процесс к физической сети ровно на время окна входа.
@@ -123,6 +151,7 @@ fun VkAuthWebViewDialog(
     }
 
     fun tryManualConfirm() {
+        session.detach()
         val cm = CookieManager.getInstance()
         cm.flush()
         val cookies = extractVkCookiesFromManager(cm)
@@ -153,7 +182,10 @@ fun VkAuthWebViewDialog(
                     navigationIcon = {
                         IconButton(
                             shapes = IconButtonDefaults.shapes(),
-                            onClick = onDismiss
+                            onClick = {
+                                session.stop()
+                                onDismiss()
+                            }
                         ) {
                             Icon(
                                 painterResource(R.drawable.close_24px),
@@ -171,8 +203,11 @@ fun VkAuthWebViewDialog(
                             )
                             Text(
                                 text = stringResource(
-                                    if (submitting) R.string.vk_auth_verifying
-                                    else R.string.vk_auth_subtitle
+                                    when {
+                                        submitting -> R.string.vk_auth_verifying
+                                        phase == VkLoginPhase.TOKEN -> R.string.vk_auth_token_phase
+                                        else -> R.string.vk_auth_subtitle
+                                    }
                                 ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -187,7 +222,11 @@ fun VkAuthWebViewDialog(
                             onClick = {
                                 HapticUtil.perform(context, HapticUtil.Pattern.CLICK)
                                 pageLoadFailed = false
-                                webViewRef?.reload()
+                                loginError = null
+                                webViewRef?.let { view ->
+                                    session.restart(view)
+                                    view.reload()
+                                }
                             }
                         ) {
                             Icon(
@@ -253,53 +292,46 @@ fun VkAuthWebViewDialog(
                     }
                 }
 
-                if (authError != null) {
-                    val errorMsg = when (authError) {
-                        VkAuthError.NotAuthorized -> stringResource(R.string.vk_auth_not_finished_error)
-                        VkAuthError.Network -> stringResource(R.string.vk_auth_network_error)
-                        VkAuthError.InvalidFormat -> stringResource(R.string.vk_auth_manual_invalid)
-                    }
+                val authErrorText = when (authError) {
+                    VkAuthError.NotAuthorized -> stringResource(R.string.vk_auth_not_finished_error)
+                    VkAuthError.Network -> stringResource(R.string.vk_auth_network_error)
+                    VkAuthError.InvalidFormat -> stringResource(R.string.vk_auth_manual_invalid)
+                    null -> null
+                }
+                val loginErrorText = when (loginError) {
+                    VkLoginError.NETWORK -> stringResource(R.string.vk_auth_network_error)
+                    VkLoginError.TOKEN_FAILED -> stringResource(R.string.vk_auth_token_failed)
+                    VkLoginError.TOKEN_LIMITED -> stringResource(R.string.vk_auth_token_limited)
+                    VkLoginError.TIMEOUT -> stringResource(R.string.vk_auth_timeout)
+                    VkLoginError.OAUTH -> stringResource(R.string.vk_auth_not_finished_error)
+                    null -> null
+                }
+                val errorText = authErrorText ?: loginErrorText
+                if (errorText != null) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
                     ) {
-                        InlineErrorCard(errorMsg)
+                        InlineErrorCard(errorText)
                     }
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     VkLoginWebView(
                         surfaceArgb = surfaceArgb,
-                        onWebViewChanged = { webViewRef = it },
+                        onWebViewChanged = { view ->
+                            webViewRef = view
+                            if (view != null) {
+                                session.attach(view)
+                            } else {
+                                session.detach()
+                            }
+                        },
                         onProgress = { progress = it },
                         onPageError = { pageLoadFailed = it },
-                        onCheckCookies = { view, url ->
-                            val cm = CookieManager.getInstance()
-                            cm.flush()
-                            val cookies = extractVkCookiesFromManager(cm)
-                            val authorized = hasAuthorizedVkCookie(cookies)
-                            val postAuth = isVkPostAuthUrl(url)
-                            if (BuildConfig.DEBUG) {
-                                val names = cookies.split(';')
-                                    .mapNotNull { it.substringBefore('=').trim().takeIf(String::isNotEmpty) }
-                                    .joinToString(",")
-                                Log.d(
-                                    VK_LOG_TAG,
-                                    "checkCookies url=${redactUrl(url)} postAuth=$postAuth " +
-                                        "hasRemixsid=$authorized submitting=$latestSubmitting names=[$names]"
-                                )
-                            }
-                            if (authorized) hasSessionCookie = true
-                            // Автопроверку запускаем, когда появилась remixsid и WebView ушёл со страницы логина.
-                            if (authorized && postAuth &&
-                                !latestSubmitting && cookies != lastAutoTriedCookies
-                            ) {
-                                lastAutoTriedCookies = cookies
-                                val ua = view.settings.userAgentString.orEmpty()
-                                latestOnCaptured(cookies, ua, false)
-                            }
-                        }
+                        onNavigate = session::handleNavigation,
+                        onPageChanged = session::onPageChanged,
                     )
 
                     if (pageLoadFailed) {
@@ -330,7 +362,11 @@ fun VkAuthWebViewDialog(
                                     shapes = ButtonDefaults.shapes(),
                                     onClick = {
                                         pageLoadFailed = false
-                                        webViewRef?.loadUrl(VK_LOGIN_URL)
+                                        loginError = null
+                                        webViewRef?.let { view ->
+                                            session.restart(view)
+                                            view.loadUrl(VK_LOGIN_URL)
+                                        }
                                     }
                                 ) {
                                     Text(stringResource(R.string.setup_retry))
@@ -339,9 +375,11 @@ fun VkAuthWebViewDialog(
                         }
                     }
 
-                    if (submitting) {
+                    val tokenBusy = submitting ||
+                        (phase == VkLoginPhase.TOKEN && loginError == null)
+                    if (authError == null && loginError == null && tokenBusy) {
                         BusyProgressIndicator(modifier = Modifier.align(Alignment.TopCenter))
-                    } else if (progress < 1f) {
+                    } else if (authError == null && loginError == null && progress < 1f) {
                         BusyProgressIndicator(
                             progress = { progress },
                             modifier = Modifier.align(Alignment.TopCenter)
@@ -360,7 +398,8 @@ private fun VkLoginWebView(
     onWebViewChanged: (WebView?) -> Unit,
     onProgress: (Float) -> Unit,
     onPageError: (Boolean) -> Unit,
-    onCheckCookies: (WebView, String?) -> Unit,
+    onNavigate: (String) -> Boolean,
+    onPageChanged: (WebView, String?) -> Unit,
 ) {
     val context = LocalContext.current
     var released by remember { mutableStateOf(false) }
@@ -415,6 +454,9 @@ private fun VkLoginWebView(
                         request: WebResourceRequest
                     ): Boolean {
                         val rawUrl = request.url.toString()
+                        if (request.isForMainFrame && onNavigate(rawUrl)) {
+                            return true
+                        }
                         val action = resolveVkNavigation(rawUrl)
                         if (BuildConfig.DEBUG) {
                             Log.d(
@@ -448,7 +490,7 @@ private fun VkLoginWebView(
                         }
                         if (!mainFrameFailed) {
                             onPageError(false)
-                            onCheckCookies(view, url)
+                            onPageChanged(view, url)
                         }
                     }
 
@@ -457,7 +499,7 @@ private fun VkLoginWebView(
                         if (BuildConfig.DEBUG) {
                             Log.d(VK_LOG_TAG, "history reload=$isReload url=${redactUrl(url)}")
                         }
-                        if (!mainFrameFailed) onCheckCookies(view, url)
+                        if (!mainFrameFailed) onPageChanged(view, url)
                     }
 
                     override fun onReceivedError(
@@ -498,8 +540,8 @@ private fun VkLoginWebView(
             if (BuildConfig.DEBUG) {
                 Log.d(VK_LOG_TAG, "factory created webView hash=${System.identityHashCode(webView)}")
             }
-            onWebViewChanged(webView)
             // Чистим старые куки перед новым входом, чтобы WebView не зациклился на протухшей сессии.
+            // Сессию подключаем только после очистки: иначе старая remixsid сразу запустит token flow.
             cm.setAcceptCookie(true)
             cm.setAcceptThirdPartyCookies(webView, true)
             cm.removeAllCookies {
@@ -508,6 +550,7 @@ private fun VkLoginWebView(
                 if (BuildConfig.DEBUG) {
                     Log.d(VK_LOG_TAG, "cookies cleared -> loadUrl($VK_LOGIN_URL)")
                 }
+                onWebViewChanged(webView)
                 webView.loadUrl(VK_LOGIN_URL)
             }
             webView
