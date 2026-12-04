@@ -22,7 +22,6 @@ data class BackupData(
     val autoConnect: Boolean,
     val hotspotProxy: Boolean,
     val suppressUpdatePrompt: Boolean,
-    val suppressTgPrompt: Boolean,
     val splitSharedMode: String? = null,
     val splitSharedApps: String = "",
     val themeMode: String = ThemeMode.SYSTEM,
@@ -47,7 +46,6 @@ object SettingsBackup {
         put("autoConnect", data.autoConnect)
         put("hotspotProxy", data.hotspotProxy)
         put("suppressUpdatePrompt", data.suppressUpdatePrompt)
-        put("suppressTgPrompt", data.suppressTgPrompt)
         data.splitSharedMode?.let {
             put("splitSharedMode", it)
             put("splitSharedApps", data.splitSharedApps)
@@ -83,7 +81,6 @@ object SettingsBackup {
             autoConnect = o.optBoolean("autoConnect", false),
             hotspotProxy = o.optBoolean("hotspotProxy", false),
             suppressUpdatePrompt = o.optBoolean("suppressUpdatePrompt", false),
-            suppressTgPrompt = o.optBoolean("suppressTgPrompt", false),
             splitSharedMode = o.optString("splitSharedMode").takeIf { it.isNotBlank() },
             splitSharedApps = o.optString("splitSharedApps"),
             themeMode = ThemeMode.normalize(o.optString("themeMode")),

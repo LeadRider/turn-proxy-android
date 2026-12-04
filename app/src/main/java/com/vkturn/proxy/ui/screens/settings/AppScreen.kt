@@ -105,7 +105,6 @@ fun AppScreen(
     val dynamicTheme by settingsViewModel.dynamicTheme.collectAsStateWithLifecycle()
     val seasonalDecor by settingsViewModel.seasonalDecor.collectAsStateWithLifecycle()
     val suppressUpdatePrompt by settingsViewModel.suppressUpdatePrompt.collectAsStateWithLifecycle()
-    val suppressTgPrompt by settingsViewModel.suppressTgPrompt.collectAsStateWithLifecycle()
     val autoConnect by settingsViewModel.autoConnect.collectAsStateWithLifecycle()
     val notificationSpeed by settingsViewModel.notificationSpeed.collectAsStateWithLifecycle()
     val updateState by settingsViewModel.updateState.collectAsStateWithLifecycle()
@@ -223,22 +222,13 @@ fun AppScreen(
 
                 SectionLabel(stringResource(R.string.app_section_prompts))
                 SettingsGroup {
-                    SettingsGroupItem(0, 2) {
+                    SettingsGroupItem(0, 1) {
                         SettingsSwitchRow(
                             title = stringResource(R.string.suppress_update_prompt_title),
                             subtitle = stringResource(R.string.suppress_update_prompt_desc),
                             iconRes = R.drawable.cloud_download_24px,
                             checked = suppressUpdatePrompt,
                             onCheckedChange = { settingsViewModel.setSuppressUpdatePrompt(it) }
-                        )
-                    }
-                    SettingsGroupItem(1, 2) {
-                        SettingsSwitchRow(
-                            title = stringResource(R.string.suppress_tg_prompt_title),
-                            subtitle = stringResource(R.string.suppress_tg_prompt_desc),
-                            iconRes = R.drawable.group_off_24px,
-                            checked = suppressTgPrompt,
-                            onCheckedChange = { settingsViewModel.setSuppressTgPrompt(it) }
                         )
                     }
                 }

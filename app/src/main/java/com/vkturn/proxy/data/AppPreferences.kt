@@ -51,9 +51,7 @@ class AppPreferences(context: Context) {
         val NERD_MODE = booleanPreferencesKey("nerd_mode")
         val PRIVACY_MODE = booleanPreferencesKey("privacy_mode")
         val SEASONAL_DECOR = booleanPreferencesKey("seasonal_decor")
-        val TG_SUBSCRIBE_SHOWN = booleanPreferencesKey("tg_subscribe_shown")
         val SUPPRESS_UPDATE_PROMPT = booleanPreferencesKey("suppress_update_prompt")
-        val SUPPRESS_TG_PROMPT = booleanPreferencesKey("suppress_tg_prompt")
         val BATTERY_PROMPT_SHOWN = booleanPreferencesKey("battery_prompt_shown")
         val RESTART_SERVER_ON_SWITCH = booleanPreferencesKey("restart_server_on_switch")
         val HOTSPOT_PROXY = booleanPreferencesKey("hotspot_proxy")
@@ -222,11 +220,7 @@ class AppPreferences(context: Context) {
         udp = hotspotUdpFlow.first(),
     )
 
-    val tgSubscribeShownFlow: Flow<Boolean> = prefFlow { prefs -> prefs[TG_SUBSCRIBE_SHOWN] ?: false }
-
     val suppressUpdatePromptFlow: Flow<Boolean> = prefFlow { prefs -> prefs[SUPPRESS_UPDATE_PROMPT] ?: false }
-
-    val suppressTgPromptFlow: Flow<Boolean> = prefFlow { prefs -> prefs[SUPPRESS_TG_PROMPT] ?: false }
 
     // Один раз за установку: на MIUI/HyperOS isIgnoringBatteryOptimizations остаётся false
     // даже после "не ограничивать" - без флага диалог всплывал бы каждый запуск.
@@ -472,16 +466,8 @@ class AppPreferences(context: Context) {
         context.dataStore.edit { it.updateSplitShared(enabled) }
     }
 
-    suspend fun setTgSubscribeShown() {
-        context.dataStore.edit { prefs -> prefs[TG_SUBSCRIBE_SHOWN] = true }
-    }
-
     suspend fun setSuppressUpdatePrompt(enabled: Boolean) {
         context.dataStore.edit { prefs -> prefs[SUPPRESS_UPDATE_PROMPT] = enabled }
-    }
-
-    suspend fun setSuppressTgPrompt(enabled: Boolean) {
-        context.dataStore.edit { prefs -> prefs[SUPPRESS_TG_PROMPT] = enabled }
     }
 
     suspend fun setBatteryPromptShown() {
@@ -519,7 +505,6 @@ class AppPreferences(context: Context) {
             notificationSpeed = notificationSpeedFlow.first(),
             hotspotProxy = hotspotProxyEnabledFlow.first(),
             suppressUpdatePrompt = suppressUpdatePromptFlow.first(),
-            suppressTgPrompt = suppressTgPromptFlow.first(),
             splitSharedMode = splitSharedFlow.first()?.mode,
             splitSharedApps = splitSharedFlow.first()?.apps.orEmpty(),
             themeMode = themeModeFlow.first(),
@@ -553,7 +538,6 @@ class AppPreferences(context: Context) {
             prefs[NOTIFICATION_SPEED] = data.notificationSpeed
             prefs[HOTSPOT_PROXY] = data.hotspotProxy
             prefs[SUPPRESS_UPDATE_PROMPT] = data.suppressUpdatePrompt
-            prefs[SUPPRESS_TG_PROMPT] = data.suppressTgPrompt
             prefs[THEME_MODE] = ThemeMode.normalize(data.themeMode)
             prefs[AMOLED] = data.amoled
             data.splitSharedMode?.let {

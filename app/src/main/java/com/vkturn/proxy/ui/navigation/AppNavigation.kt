@@ -13,12 +13,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -26,13 +21,10 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,8 +69,7 @@ fun AppNavigation(
 ) {
     val isInitialized by settingsViewModel.isInitialized.collectAsStateWithLifecycle()
 
-    // Не строим UI пока DataStore не загружен - иначе showTgDialog захватит
-    // дефолтный tgSubscribeShown=false и диалог мигнёт у тех, кто его уже закрыл.
+    // Не строим UI пока DataStore не загружен, иначе V5-уведомление мигнёт до загрузки.
     if (!isInitialized) return
 
     val showV5SetupNotice by settingsViewModel.showV5SetupNotice.collectAsStateWithLifecycle()
@@ -89,8 +80,6 @@ fun AppNavigation(
 
     val status by proxyViewModel.status.collectAsStateWithLifecycle()
     val vkAuth by vkAuthViewModel.state.collectAsStateWithLifecycle()
-    val initialTgSubscribeShown by settingsViewModel.initialTgSubscribeShown.collectAsStateWithLifecycle()
-    val initialSuppressTgPrompt by settingsViewModel.initialSuppressTgPrompt.collectAsStateWithLifecycle()
     val nerdMode by settingsViewModel.nerdMode.collectAsStateWithLifecycle()
     val clientConfig by serverConfigViewModel.clientConfig.collectAsStateWithLifecycle()
     val logsTabVisible = nerdMode && clientConfig.logsEnabled
@@ -113,10 +102,6 @@ fun AppNavigation(
             .distinctUntilChanged()
             .drop(1) // первая эмиссия - текущее значение, не смена
             .collect { navController.clearBackStack<SettingsGraph>() }
-    }
-
-    var showTgDialog by rememberSaveable {
-        mutableStateOf(!initialTgSubscribeShown && !initialSuppressTgPrompt)
     }
 
     val suiteType = NavigationSuiteScaffoldDefaults
@@ -214,21 +199,6 @@ fun AppNavigation(
             onDismiss = vkAuthViewModel::dismissManualCookies
         )
     }
-
-    if (showTgDialog) {
-        val uriHandler = LocalUriHandler.current
-        TelegramSubscribeDialog(
-            onSubscribe = {
-                uriHandler.openUri("https://t.me/+qyxSKAvDKV1mZTYy")
-                settingsViewModel.setTgSubscribeShown()
-                showTgDialog = false
-            },
-            onDismiss = {
-                settingsViewModel.setTgSubscribeShown()
-                showTgDialog = false
-            }
-        )
-    }
 }
 
 @Composable
@@ -322,27 +292,6 @@ private data class NavItem(
     val selectedIconRes: Int,
     val unselectedIconRes: Int
 )
-
-@Composable
-private fun TelegramSubscribeDialog(onSubscribe: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.tg_subscribe_title)) },
-        text = { Text(stringResource(R.string.tg_subscribe_desc)) },
-        confirmButton = {
-            TextButton(
-                shapes = ButtonDefaults.shapes(),
-                onClick = onSubscribe,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary
-                )
-            ) { Text(stringResource(R.string.tg_subscribe_btn)) }
-        },
-        dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(R.string.tg_not_now)) }
-        }
-    )
-}
 
 private val logsNavItem =
     NavItem(LogsGraph, Logs, R.string.nav_logs, R.drawable.terminal_24px, R.drawable.terminal_24px)

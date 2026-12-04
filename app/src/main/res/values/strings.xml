@@ -393,12 +393,6 @@
     <string name="vk_banner_expired_title">Требуется вход в VK</string>
     <string name="vk_banner_expired_desc">Сессия истекла - войдите для продолжения</string>
 
-    <!-- Telegram -->
-    <string name="tg_channel">Telegram-канал</string>
-    <string name="tg_subscribe_title">Следите за обновлениями</string>
-    <string name="tg_subscribe_desc">Подпишитесь на Telegram-канал, чтобы первыми узнавать о новых версиях.</string>
-    <string name="tg_subscribe_btn">Подписаться</string>
-    <string name="tg_not_now">Не сейчас</string>
 
     <!-- Servers -->
     <string name="server_delete">Удалить</string>
@@ -633,8 +627,6 @@
     <string name="app_section_prompts">Подсказки</string>
     <string name="suppress_update_prompt_title">Не предлагать обновления</string>
     <string name="suppress_update_prompt_desc">Не показывать диалог с предложением обновиться</string>
-    <string name="suppress_tg_prompt_title">Не предлагать Telegram</string>
-    <string name="suppress_tg_prompt_desc">Не показывать диалог с предложением подписаться на канал</string>
     <string name="app_section_updates">Обновления</string>
     <string name="app_section_reset">Сброс</string>
     <string name="app_reset_desc">Удалить все данные приложения</string>

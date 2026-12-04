@@ -364,12 +364,6 @@
     <string name="vk_banner_expired_title">VK sign-in required</string>
     <string name="vk_banner_expired_desc">Session expired - sign in to continue</string>
 
-    <!-- Telegram -->
-    <string name="tg_channel">Telegram channel</string>
-    <string name="tg_subscribe_title">Stay updated</string>
-    <string name="tg_subscribe_desc">Subscribe to the Telegram channel to be the first to know about new versions.</string>
-    <string name="tg_subscribe_btn">Subscribe</string>
-    <string name="tg_not_now">Not now</string>
 
     <!-- Servers -->
     <string name="server_delete">Delete</string>
@@ -601,8 +595,6 @@
     <string name="app_section_prompts">Prompts</string>
     <string name="suppress_update_prompt_title">Do not offer updates</string>
     <string name="suppress_update_prompt_desc">Do not show the update suggestion dialog</string>
-    <string name="suppress_tg_prompt_title">Do not offer Telegram</string>
-    <string name="suppress_tg_prompt_desc">Do not show the channel subscription dialog</string>
     <string name="app_section_updates">Updates</string>
     <string name="app_section_reset">Reset</string>
     <string name="app_reset_desc">Delete all app data</string>
