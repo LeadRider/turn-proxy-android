@@ -569,6 +569,7 @@ private fun VkLoginWebView(
 }
 
 @Suppress("DEPRECATION")
+@SuppressLint("RequiresFeature")
 private fun applyChromeClientIdentity(settings: WebSettings) {
     val existingMetadata = if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
         runCatching { WebSettingsCompat.getUserAgentMetadata(settings) }.getOrNull()
@@ -584,11 +585,10 @@ private fun applyChromeClientIdentity(settings: WebSettings) {
         Log.d(VK_LOG_TAG, "UA clean=$cleanUa")
     }
 
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
-        try {
-            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
-        } catch (_: Exception) {
-        }
+    // Без поддержки фичи WebSettingsCompat бросает исключение, его перехватывает catch.
+    try {
+        WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
+    } catch (_: Exception) {
     }
 
     if (existingMetadata != null) {
@@ -628,7 +628,9 @@ private fun applyChromeClientIdentity(settings: WebSettings) {
                 .setMobile(true)
                 .setPlatform("Android")
                 .build()
-            WebSettingsCompat.setUserAgentMetadata(settings, metadata)
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+                WebSettingsCompat.setUserAgentMetadata(settings, metadata)
+            }
             if (BuildConfig.DEBUG) {
                 val brands = updatedBrands.joinToString { "${it.brand}/${it.majorVersion}" }
                 Log.d(VK_LOG_TAG, "UA metadata applied brands=[$brands]")

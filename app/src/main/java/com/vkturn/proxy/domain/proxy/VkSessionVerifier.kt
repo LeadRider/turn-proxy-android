@@ -142,14 +142,7 @@ class VkSessionVerifier internal constructor(
         // Для OAuth-токена проверка должна быть строгой: синтетический профиль
         // по user_id скрыл бы недействительный токен.
         val resp = try {
-            postForm(
-                rawUrl = usersGetUrl,
-                body = "access_token=${URLEncoder.encode(token, Charsets.UTF_8.name())}" +
-                    "&fields=screen_name,photo_200,photo_100,has_photo",
-                cookies = "",
-                userAgent = ua,
-                network = network,
-            )
+            requestUsersGet(token, ua, network)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -168,17 +161,10 @@ class VkSessionVerifier internal constructor(
 
         val profile = parseUsersGetResponse(resp.body, userId)
             ?: return@withContext VkVerifyResult.NetworkError("users.get returned no profile")
-        val avatarUrl = parseUsersGetAvatarUrl(resp.body)
-        val avatarPath = if (avatarUrl.isNotEmpty()) {
-            downloadAndCacheAvatar(avatarUrl, profile.userId, ua, network).orEmpty()
-        } else {
-            clearCachedAvatarFiles()
-            ""
-        }
         VkVerifyResult.Verified(
             cookies = normalizedCookies,
             userAgent = effectiveUa,
-            profile = profile.copy(avatarPath = avatarPath),
+            profile = withAvatar(resp.body, profile, ua, network),
         )
     }
 
@@ -206,16 +192,8 @@ class VkSessionVerifier internal constructor(
             userId = fallbackUserId,
         )
         return try {
-            val encodedToken = URLEncoder.encode(accessToken, Charsets.UTF_8.name())
-            val resp = postForm(
-                rawUrl = usersGetUrl,
-                body = "access_token=$encodedToken&fields=screen_name,photo_200,photo_100,has_photo",
-                cookies = "",
-                userAgent = userAgent,
-                network = network,
-            )
+            val resp = requestUsersGet(accessToken, userAgent, network)
             val parsed = parseUsersGetResponse(resp.body, fallbackUserId) ?: return fallback
-            val avatarUrl = parseUsersGetAvatarUrl(resp.body)
             if (BuildConfig.DEBUG) {
                 val u = runCatching {
                     JSONObject(resp.body).optJSONArray("response")?.optJSONObject(0)
@@ -224,16 +202,10 @@ class VkSessionVerifier internal constructor(
                     "users.get http=${resp.code} hasPhoto=${u?.opt("has_photo")} " +
                         "p200=${u?.optString("photo_200")?.isNotBlank()} " +
                         "p100=${u?.optString("photo_100")?.isNotBlank()} " +
-                        "avatarUrlOk=${avatarUrl.isNotEmpty()}"
+                        "avatarUrlOk=${parseUsersGetAvatarUrl(resp.body).isNotEmpty()}"
                 )
             }
-            val avatarPath = if (avatarUrl.isNotEmpty()) {
-                downloadAndCacheAvatar(avatarUrl, parsed.userId, userAgent, network).orEmpty()
-            } else {
-                clearCachedAvatarFiles()
-                ""
-            }
-            parsed.copy(avatarPath = avatarPath)
+            withAvatar(resp.body, parsed, userAgent, network)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -242,6 +214,33 @@ class VkSessionVerifier internal constructor(
             }
             fallback
         }
+    }
+
+    private fun requestUsersGet(accessToken: String, userAgent: String, network: Network?): HttpResp {
+        val encodedToken = URLEncoder.encode(accessToken, Charsets.UTF_8.name())
+        return postForm(
+            rawUrl = usersGetUrl,
+            body = "access_token=$encodedToken&fields=screen_name,photo_200,photo_100,has_photo",
+            cookies = "",
+            userAgent = userAgent,
+            network = network,
+        )
+    }
+
+    private suspend fun withAvatar(
+        body: String,
+        profile: VkAccountProfile,
+        userAgent: String,
+        network: Network?,
+    ): VkAccountProfile {
+        val avatarUrl = parseUsersGetAvatarUrl(body)
+        val avatarPath = if (avatarUrl.isNotEmpty()) {
+            downloadAndCacheAvatar(avatarUrl, profile.userId, userAgent, network).orEmpty()
+        } else {
+            clearCachedAvatarFiles()
+            ""
+        }
+        return profile.copy(avatarPath = avatarPath)
     }
 
     private suspend fun downloadAndCacheAvatar(

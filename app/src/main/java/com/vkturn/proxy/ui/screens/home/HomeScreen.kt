@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vkturn.proxy.data.config.Provider
@@ -69,6 +70,7 @@ fun HomeScreen(
     onAddServer: () -> Unit
 ) {
     val context = LocalContext.current
+    val pingOutsideText = stringResource(com.vkturn.proxy.R.string.ping_outside)
     val status by proxyViewModel.status.collectAsStateWithLifecycle()
     val vkAuth by vkAuthViewModel.state.collectAsStateWithLifecycle()
     val traffic by proxyViewModel.traffic.collectAsStateWithLifecycle()
@@ -234,9 +236,7 @@ fun HomeScreen(
                             onPingOutside = {
                                 scope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(com.vkturn.proxy.R.string.ping_outside)
-                                    )
+                                    snackbarHostState.showSnackbar(pingOutsideText)
                                 }
                             },
                             modifier = Modifier

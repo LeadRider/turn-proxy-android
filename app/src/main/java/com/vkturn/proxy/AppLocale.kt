@@ -9,6 +9,7 @@ import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.RequiresApi
+import androidx.core.content.edit
 import java.util.Locale
 
 /**
@@ -41,7 +42,7 @@ object AppLocale {
                 if (tag.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
             return
         }
-        activity.prefs().edit().putString(KEY_TAG, tag).commit()
+        activity.prefs().edit { putString(KEY_TAG, tag) }
         // Уведомления, виджет и VM берут строки из application-контекста - его тоже.
         applyTo(activity.application)
         activity.recreate()
