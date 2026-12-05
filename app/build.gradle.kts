@@ -25,9 +25,9 @@ android {
         minSdk = 24
         targetSdk = 37
         versionName = "2.0.0" // x-release-please-version
-        // +101 - сдвиг выше старых 2.0.0/2.1.0 (20000/20100); растёт вместе с versionName.
+        // +102 - выше старых 2.0.0/2.1.0 и первой сборки 2.0.0; растёт вместе с versionName.
         versionCode = versionName!!.split(".").let { (ma, mi, pa) ->
-            ma.toInt() * 10000 + mi.toInt() * 100 + pa.toInt() + 101
+            ma.toInt() * 10000 + mi.toInt() * 100 + pa.toInt() + 102
         }
     }
 
