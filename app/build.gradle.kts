@@ -24,10 +24,10 @@ android {
         // gomobile собирает ядро с -androidapi 24.
         minSdk = 24
         targetSdk = 37
-        versionName = "1.1.0" // x-release-please-version
-        // Производный от versionName (M*10000+m*100+p) - release-please бампит только строку версии
+        versionName = "2.0.0" // x-release-please-version
+        // +101 - сдвиг выше старых 2.0.0/2.1.0 (20000/20100); растёт вместе с versionName.
         versionCode = versionName!!.split(".").let { (ma, mi, pa) ->
-            ma.toInt() * 10000 + mi.toInt() * 100 + pa.toInt()
+            ma.toInt() * 10000 + mi.toInt() * 100 + pa.toInt() + 101
         }
     }
 
