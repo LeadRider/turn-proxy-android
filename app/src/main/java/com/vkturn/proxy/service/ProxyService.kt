@@ -37,6 +37,7 @@ import com.vkturn.proxy.domain.proxy.SocketProtector
 import com.vkturn.proxy.domain.proxy.Socks5Server
 import com.vkturn.proxy.domain.proxy.TunHandle
 import com.vkturn.proxy.domain.proxy.TunnelSetup
+import com.vkturn.proxy.ui.screens.captcha.AutomaticCaptchaWebViewHostController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -385,8 +386,16 @@ class ProxyService : VpnService() {
     }
 
     /** Нотификация ведётся тем же состоянием, что видит UI. */
+    private var autoCaptchaActive = false
+
     private suspend fun observeStatus() {
         store.status.collect { status ->
+            if (status.busy && status.captchaUrl.isNotBlank()) {
+                AutomaticCaptchaWebViewHostController.show(this@ProxyService, status.captchaUrl, status.captchaId)
+            } else if (autoCaptchaActive) {
+                AutomaticCaptchaWebViewHostController.clear()
+            }
+            autoCaptchaActive = status.busy && status.captchaUrl.isNotBlank()
             // После решения об остановке молчим: нотификация уже снята.
             if (stopping.get()) return@collect
             notifier.update(status, tunnelMode, provider)
@@ -487,6 +496,8 @@ class ProxyService : VpnService() {
 
     @Synchronized
     private fun teardown(reason: String) {
+        AutomaticCaptchaWebViewHostController.clear()
+        store.setCaptcha("")
         val session = this.session
         notifier.cancelAuthAlert()
         // Причина обязательна: по логу после гибернации надо отличать команду пользователя

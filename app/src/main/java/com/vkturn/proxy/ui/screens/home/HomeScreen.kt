@@ -168,6 +168,7 @@ fun HomeScreen(
                     },
                     onSaveCallLink = { serverConfigViewModel.setActiveCallLink(it) },
                     onSetProvider = { serverConfigViewModel.setActiveProvider(it) },
+                    onSetWorkspace = { serverConfigViewModel.setActiveWorkspace(it) },
                     onOpenVkAccount = {
                         scope.launch { sheetScaffoldState.bottomSheetState.partialExpand() }
                         vkAuthViewModel.openAccountSheet()
@@ -198,7 +199,7 @@ fun HomeScreen(
                             if (status.busy) {
                                 HapticUtil.perform(context, HapticUtil.Pattern.TOGGLE_OFF)
                                 proxyViewModel.stop()
-                            } else if (clientConfig.provider == Provider.RELAY && !vkAuth.sessionActive) {
+                            } else if (clientConfig.requiresVkAccount && !vkAuth.sessionActive) {
                                 HapticUtil.perform(context, HapticUtil.Pattern.CLICK)
                                 vkAuthViewModel.openWebLogin(startProxyOnSuccess = true)
                             } else {
@@ -209,7 +210,7 @@ fun HomeScreen(
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         val reducedMotion = LocalReducedMotion.current
-                        val showVkBanner = clientConfig.provider == Provider.RELAY &&
+                        val showVkBanner = clientConfig.requiresVkAccount &&
                             (!vkAuth.sessionActive || status.phase == ProxyPhase.AuthRequired)
                         AnimatedVisibility(
                             visible = showVkBanner,
